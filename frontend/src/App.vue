@@ -20,6 +20,26 @@
       </div>
     </header>
     <main><router-view/></main>
+    <footer class="site-footer">
+      <nav class="footer-links" aria-label="底部导航">
+        <a href="https://www.cnki.net/gycnki/gycnki.htm" target="_blank" rel="noopener noreferrer">关于我们</a>
+        <a href="https://www.cnki.net/other/gonggao/gongsirongyu.html" target="_blank" rel="noopener noreferrer">CNKI 荣誉</a>
+        <a href="https://service.cnki.net/" target="_blank" rel="noopener noreferrer">客服中心</a>
+        <a href="https://service.cnki.net/home?flag=1" target="_blank" rel="noopener noreferrer">用户建议</a>
+        <a href="https://piccache.cnki.net/index/cnkirecruit/index.html" target="_blank" rel="noopener noreferrer">知网招聘</a>
+        <a href="https://a.cnki.net/" target="_blank" rel="noopener noreferrer">知网推广</a>
+      </nav>
+      <p>© 1998-2026 中国知网（CNKI）</p>
+      <div class="footer-licenses">
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">京ICP备11019815号-4</a>
+        <span>京ICP证040431号</span>
+        <a href="https://piccache.cnki.net/index/images/gb/416.jpg" target="_blank" rel="noopener noreferrer">网络出版服务许可证网出证(京)字第416号</a>
+        <a href="https://piccache.cnki.net/index/images/gb/170001.jpg" target="_blank" rel="noopener noreferrer">出版物经营许可证</a>
+        <span>京公网安备11010802020460号</span>
+        <span>互联网宗教信息服务许可证：京（2026）0000014</span>
+      </div>
+      <p>同方知网数字科技有限公司　KDN 平台基础技术由 AIKBase 提供.</p>
+    </footer>
   </div>
 </template>
 <script setup lang="ts">
