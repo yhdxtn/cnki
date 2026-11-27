@@ -1,0 +1,13 @@
+[Unit]
+Description=CNKI Help Academic Platform
+After=network.target mysql.service
+[Service]
+DynamicUser=yes
+EnvironmentFile=/etc/cnki-academic.env
+ExecStart=/usr/bin/java -Xms32m -Xmx155m -Xss512k -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -jar /opt/cnki-academic/app.jar
+Restart=on-failure
+RestartSec=8
+PrivateTmp=true
+NoNewPrivileges=true
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,16 @@
+CREATE TABLE IF NOT EXISTS cnki_site_users (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(254) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL UNIQUE,
+    password_hash VARCHAR(128) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cnki_signup_codes (
+    recipient VARCHAR(254) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL PRIMARY KEY,
+    account_email VARCHAR(254) CHARACTER SET ascii NOT NULL,
+    digest CHAR(64) NOT NULL,
+    binding CHAR(64) NOT NULL,
+    issued_at BIGINT NOT NULL,
+    attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    INDEX idx_signup_issued (issued_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

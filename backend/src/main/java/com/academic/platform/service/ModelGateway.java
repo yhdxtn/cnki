@@ -1,0 +1,61 @@
+package com.academic.platform.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class ModelGateway {
+    private final RestClient client;
+    private final String model;
+    private final boolean configured;
+
+    public ModelGateway(@Value("${app.model.base-url}") String url,
+                        @Value("${app.model.api-key}") String key,
+                        @Value("${app.model.model}") String model) {
+        this.model = model;
+        this.configured = !key.isBlank();
+        HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+        var factory = new JdkClientHttpRequestFactory(http);
+        factory.setReadTimeout(Duration.ofSeconds(110));
+        this.client = RestClient.builder().baseUrl(url).requestFactory(factory)
+                .defaultHeader("Authorization", "Bearer " + key).build();
+    }
+
+    public Map<String,Object> configuration() {
+        return Map.of("model", model, "configured", configured);
+    }
+
+    public String generate(String title, String section, String instructions) {
+        if (!configured) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        String system = "你是中文学术写作助手。根据提供的论文题目、章节和要求生成可供编辑的中文草稿。"
+                + "使用纯文本自然段。不要虚构文献、引文、数据或研究结论；缺失的实证资料用［待补充］标明。";
+        String prompt = "题目：" + title + "\n章节：" + section + "\n写作要求：" + instructions;
+        var request = Map.of("model", model, "messages", List.of(
+                Map.of("role","system","content",system), Map.of("role","user","content",prompt)));
+        try {
+            JsonNode result = client.post().uri("/chat/completions")
+                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .body(request).retrieve().body(JsonNode.class);
+            String text = result == null ? "" : result.path("choices").path(0)
+                    .path("message").path("content").asText("").strip();
+            if (text.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+            return text;
+        } catch (RestClientResponseException ex) {
+            throw new ResponseStatusException(ex.getStatusCode().value() == 429
+                    ? HttpStatus.TOO_MANY_REQUESTS : HttpStatus.BAD_GATEWAY);
+        } catch (RestClientException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+        }
+    }
+}
