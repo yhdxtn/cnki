@@ -12,7 +12,7 @@
 | `deploy/` | 线上 Nginx、PHP-FPM 和 systemd 配置参考，含外置配置示例 |
 | `docker-compose.yml` | 原项目的本地开发 MySQL 服务 |
 
-管理后台位于 `/admin`。写作接口与项目接口由 Nginx 校验会话后转发，Java 服务监听回环地址。首页和管理页含演示数据，幻灯片、文献和导出页面部分功能仍为界面原型。
+管理后台位于 `/admin`。写作接口与项目接口由 Nginx 校验会话后转发，Java 服务监听回环地址。首页和管理页含演示数据，PPT 工作台支持页面编辑、排序和 PptxGenJS 4.0.1 导出，文字可在 PowerPoint 中继续编辑。文献和 Word 导出部分功能仍为界面原型。
 
 ## 构建
 
@@ -40,3 +40,7 @@ PowerShell 中先执行 `$env:VITE_API_BASE_URL='/api'`，再执行 `npm run bui
 5. 将 `frontend/dist/` 的内容发布到 `/var/www/cnki.help/`。线上 Nginx 为首页使用 `home.html`；普通构建可将 `index.html` 一并复制为 `home.html`。部署配置中的证书路径、网页邮箱 FastCGI 套接字及 Nginx snippet 应与目标主机匹配。
 
 公开仓库中的凭据示例留空。实际运行时由服务器配置注入。
+
+## 校园手绘版更新
+
+全站采用暖米色纸张、墨蓝描边、书本插画和自适应布局。PPT 导出与页面预览使用同一份幻灯片数据，内容超出版面容量时提示拆页。验证说明见 docs/CAMPUS-NOTEBOOK-UI.md。

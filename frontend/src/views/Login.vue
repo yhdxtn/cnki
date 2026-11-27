@@ -65,13 +65,13 @@ async function submit(){
 }
 </script>
 <style scoped>
-.account-panel{box-sizing:border-box;width:min(460px,calc(100% - 28px));margin:clamp(20px,5vh,64px) auto;padding:clamp(20px,4vw,34px);color:#182e49;background:#fff;border:1px solid #d5e1ee;border-radius:14px;box-shadow:0 8px 28px #243d5a0c}
+.account-panel{box-sizing:border-box;width:min(460px,calc(100% - 28px));margin:clamp(20px,5vh,64px) auto;padding:clamp(20px,4vw,34px);color:var(--ink);background:var(--paper2);border:2px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink)}
 h1{margin:0 0 8px;font-size:25px;line-height:1.35}.intro,.hint,.notice{font-size:14px;line-height:1.65;color:#4b627a;margin:0}
 form>label,legend{display:block;font-weight:600;font-size:14px;margin:18px 0 7px}
-input:not([type=radio]){box-sizing:border-box;width:100%;min-width:0;padding:11px 12px;color:#172c45;font:inherit;background:#fff;border:1px solid #a8bad0;border-radius:7px}
+input:not([type=radio]){box-sizing:border-box;width:100%;min-width:0;padding:11px 12px;color:#172c45;font:inherit;background:#fff;border:1.5px solid var(--line2);border-radius:7px}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #84b6ff;outline-offset:2px}
 .name-field,.code-row{display:flex;align-items:center;gap:8px}.name-field span{font-size:15px;color:#3d556e}.code-row input{flex:1;letter-spacing:2px}
 fieldset{padding:0;border:0;margin:0 0 10px}fieldset label{display:inline-flex;align-items:center;gap:5px;font-size:14px;margin-right:16px}input[type=radio]{accent-color:#1e60ae}
-button{border-radius:7px;font:inherit;font-weight:600;cursor:pointer}.secondary{background:#f2f7ff;color:#174f91;border:1px solid #b4cde9;min-height:43px;padding:0 13px;white-space:nowrap}.primary{display:block;width:100%;margin:22px 0 16px;background:#1a58a4;color:white;border:0;padding:12px}
+button{border-radius:7px;font:inherit;font-weight:600;cursor:pointer}.secondary{background:#f2f7ff;color:#174f91;border:1px solid #b4cde9;min-height:43px;padding:0 13px;white-space:nowrap}.primary{display:block;width:100%;margin:22px 0 16px;background:var(--lake);color:white;border:0;padding:12px}
 button:disabled{opacity:.65;cursor:default}.notice{margin-top:9px;color:#245d46;overflow-wrap:anywhere}a{color:#165cab}p[role=alert]{color:#a32230;font-size:14px;margin:12px 0 0}
 </style>
