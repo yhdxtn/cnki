@@ -1,6 +1,10 @@
 spring:
   application:
     name: academic-platform
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 9MB
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/academic_platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
     username: ${DB_USERNAME:academic}

@@ -2,7 +2,7 @@ package com.academic.platform.service;
 import com.academic.platform.controller.SlidesController;
 import com.academic.platform.controller.TemplateController;
 import java.io.ByteArrayOutputStream;
-import java.util.zip.*;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import static org.junit.jupiter.api.Assertions.*;
@@ -10,12 +10,11 @@ import static org.mockito.Mockito.*;
 class SlidesPipelineTest {
  @Test void extractsDocxAndTemplate() throws Exception {
   byte[] bytes;
-  try(var out=new ByteArrayOutputStream();var zip=new ZipOutputStream(out)){
-   zip.putNextEntry(new ZipEntry("word/document.xml"));
-   zip.write(("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>"+
-    "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>研究方法</w:t></w:r></w:p>"+
-    "<w:p><w:r><w:t>采用问卷和访谈方法。</w:t></w:r></w:p></w:body></w:document>").getBytes(java.nio.charset.StandardCharsets.UTF_8));
-   zip.closeEntry();zip.finish();bytes=out.toByteArray();
+  try(var out=new ByteArrayOutputStream();var doc=new XWPFDocument()){
+   var heading=doc.createParagraph();heading.setStyle("Heading1");heading.createRun().setText("研究方法");
+   doc.createParagraph().createRun().setText("采用问卷和访谈方法。");
+   var table=doc.createTable(1,1);table.getRow(0).getCell(0).setText("学校模板要求");
+   doc.write(out);bytes=out.toByteArray();
   }
 
   var file=new MockMultipartFile("file","paper.docx","application/vnd.openxmlformats-officedocument.wordprocessingml.document",bytes);
@@ -24,5 +23,6 @@ class SlidesPipelineTest {
   assertTrue(String.valueOf(extracted.get("text")).contains("采用问卷和访谈"));
   var template=new TemplateController().analyze("12",file);
   assertEquals(2,template.paragraphCount());assertTrue(template.extractedText().contains("研究方法"));
+  assertTrue(template.promptContext().contains("学校模板要求"));
  }
 }

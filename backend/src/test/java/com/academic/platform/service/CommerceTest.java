@@ -1,6 +1,7 @@
 package com.academic.platform.service;
 
 import com.academic.platform.controller.PaymentController;
+import com.academic.platform.controller.ProposalController;
 import java.util.*;
 import java.util.concurrent.*;
 import javax.sql.DataSource;
@@ -35,18 +36,34 @@ class CommerceTest {
     }
     @AfterEach void close(){context.close();}
     String proposal(){return (String)service.create("12","研究题目","管理学","硕士",3000,"研究方法与计划","").get("id");}
-    String buy(String id){var order=service.order("12",id,"alipay");service.acceptPayment((String)order.get("id"),uuid(),990,"alipay");return (String)order.get("id");}
+    String buy(String id){var order=service.order("12",id,"alipay");service.acceptPayment((String)order.get("id"),uuid(),ProposalService.PRICE_FEN,"alipay");return (String)order.get("id");}
     int balance(){return ((Number)service.wallet("12").get("balance")).intValue();}
     @Test void ownerAndPurchaseAreRequired(){
         String id=proposal();assertThrows(ResponseStatusException.class,()->service.get("13",id));
         assertThrows(ResponseStatusException.class,()->service.write("12",id,"GENERATE","","",0,uuid()));
         verifyNoInteractions(model);
     }
+    @Test void titleOnlyCreationUsesWritingDefaults(){
+        var result=(Map<String,Object>)new ProposalController(service).create("12",
+            new ProposalController.Brief("仅有论文标题",null,null,null,null,null));
+        assertEquals(1990,((Number)result.get("price_fen")).intValue());
+        assertTrue(String.valueOf(result.get("brief")).contains("仅提供论文题目"));
+        assertEquals(3000,((Number)result.get("target_words")).intValue());
+    }
     @Test void wrongAmountOrChannelCannotUnlock(){
         String id=proposal();String order=(String)service.order("12",id,"alipay").get("id");
+        assertEquals(1990,((Number)service.orderStatus("12",order).get("amount_fen")).intValue());
         assertThrows(ResponseStatusException.class,()->service.acceptPayment(order,"trade",1,"alipay"));
-        assertThrows(ResponseStatusException.class,()->service.acceptPayment(order,"trade",990,"wxpay"));
+        assertThrows(ResponseStatusException.class,()->service.acceptPayment(order,"trade",ProposalService.PRICE_FEN,"wxpay"));
         assertEquals("PENDING",service.orderStatus("12",order).get("status"));
+    }
+    @Test void existingPendingOrderKeepsItsOriginalAmount(){
+        String id=proposal();String order=(String)service.order("12",id,"alipay").get("id");
+        db.update("UPDATE writing_orders SET amount_fen=990 WHERE id=?",order);
+        assertEquals(990,((Number)service.get("12",id).get("price_fen")).intValue());
+        assertEquals(990,((Number)service.order("12",id,"alipay").get("amount_fen")).intValue());
+        service.acceptPayment(order,"legacy-trade",990,"alipay");
+        assertEquals(true,service.get("12",id).get("purchased"));
     }
     @Test void rechargeReplayCreditsOnlyOnce(){
         String id=uuid();service.recharge("12",10,"alipay",id);
@@ -97,7 +114,7 @@ class CommerceTest {
         String id=proposal(),order=(String)service.order("12",id,"alipay").get("id");
         var gateway=new EpayGateway("https://example.com","test-pid","test-key","https://example.org",true,"alipay");
         var controller=new PaymentController(service,gateway);var values=new HashMap<String,String>();
-        values.put("pid","test-pid");values.put("sign_type","MD5");values.put("out_trade_no",order);values.put("trade_no","unique-trade");values.put("trade_status","TRADE_SUCCESS");values.put("money","9.90");values.put("type","alipay");
+        values.put("pid","test-pid");values.put("sign_type","MD5");values.put("out_trade_no",order);values.put("trade_no","unique-trade");values.put("trade_status","TRADE_SUCCESS");values.put("money","19.90");values.put("type","alipay");
         values.put("sign","00000000000000000000000000000000");assertEquals(400,controller.notify(multi(values)).getStatusCode().value());
         values.put("sign",EpayGateway.sign(values,"test-key"));assertEquals("success",controller.notify(multi(values)).getBody());assertEquals("success",controller.notify(multi(values)).getBody());
         values.put("money","0.01");assertEquals(400,controller.notify(multi(values)).getStatusCode().value());

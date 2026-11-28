@@ -7,7 +7,7 @@
 
   <section class="studio-toolbar">
     <div class="mode-tabs"><button :class="{active:mode==='template'}" @click="mode='template'">模板驱动生成</button><button :class="{active:mode==='ai'}" @click="mode='ai'">AI 创意生成</button></div>
-    <div class="price-hint">开题报告 ¥9.90 / 篇，可直接支付；AI 修改 10 积分 / 次</div>
+    <div class="price-hint">开题报告 ¥19.90 / 篇，可直接支付；AI 修改 10 积分 / 次</div>
   </section>
 
   <div class="studio-grid">

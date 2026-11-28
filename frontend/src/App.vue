@@ -25,6 +25,7 @@
         <router-link v-if="account.admin" to="/admin/integrations">开放能力</router-link>
         <router-link v-if="account.admin" to="/admin">管理后台</router-link>
       </nav>
+      <button class="topup-link" type="button" @click="openRecharge">积分充值</button>
       <div class="user">
         <template v-if="account.email"><span class="user-name" :title="account.email">{{account.email}}</span><button @click="logout">退出</button></template>
         <template v-else><router-link to="/login">登录</router-link>　<router-link to="/register">注册</router-link></template>
@@ -65,5 +66,6 @@ const closeMobileMenu=()=>{mobileMenu.value?.removeAttribute('open')}
 watch(()=>route.fullPath,closeMobileMenu)
 onMounted(()=>{refreshAccount().catch(()=>{});setTimeout(preloadWorkspaceRoutes,800)})
 async function logout(){const r=await fetch('/account/logout',{method:'POST'});if(r.ok){Object.assign(account,{email:null,admin:false});await router.replace('/')}}
+function openRecharge(){router.push(account.email?'/workspace?recharge=1':{path:'/login',query:{next:'/workspace?recharge=1'}})}
 const active=(p:string)=>route.path===p||(p==='/workspace'&&route.path==='/thesis')?'selected':''
 </script>

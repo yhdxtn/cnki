@@ -17,7 +17,7 @@ public class PaymentController {
     public record Purchase(@NotNull UUID proposalId,@NotNull @Pattern(regexp="alipay|wxpay") String type) {}
     public record Recharge(@Min(10) @Max(1000) int yuan,@NotNull @Pattern(regexp="alipay|wxpay") String type,@NotNull UUID requestId) {}
     @GetMapping("/catalog") public Object catalog() {
-        return Map.of("priceFen",990,"revisionPoints",10,"pointsPerYuan",10,"minimumYuan",10,"enabled",gateway.configured(),"channels",gateway.channels());
+        return Map.of("priceFen",ProposalService.PRICE_FEN,"revisionPoints",10,"pointsPerYuan",10,"minimumYuan",10,"enabled",gateway.configured(),"channels",gateway.channels());
     }
     @GetMapping("/orders") public Object orders(@RequestHeader("X-Cnki-Owner") String owner) { return service.orders(owner); }
     @PostMapping("/proposal") public Object purchase(@RequestHeader("X-Cnki-Owner") String owner,@Valid @RequestBody Purchase request) {

@@ -60,7 +60,7 @@ async function submit(){
   const data=await request(registering.value?'register':'login')
   Object.assign(account,data)
   if(adminMode.value&&!account.admin){message.value='此账号没有管理员权限';return}
-  const next=typeof route.query.next==='string'&&['/workspace','/create','/thesis'].includes(route.query.next)?route.query.next:'/'
+  const next=typeof route.query.next==='string'&&['/workspace','/workspace?recharge=1','/create','/thesis'].includes(route.query.next)?route.query.next:'/'
   await router.replace(account.admin?'/admin':next)
  }catch(e){message.value=e instanceof Error?e.message:'连接失败'}finally{busy.value=false}
 }
