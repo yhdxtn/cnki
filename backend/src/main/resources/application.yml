@@ -20,6 +20,13 @@ server:
   servlet:
     context-path: /
 app:
+  payment:
+    enabled: ${PAYMENT_ENABLED:false}
+    channels: ${PAYMENT_CHANNELS:alipay}
+    base-url: ${PAYMENT_BASE_URL:https://pay.1kexiu.xyz}
+    pid: ${PAYMENT_PID:}
+    key: ${PAYMENT_KEY:}
+    site-url: ${PAYMENT_SITE_URL:https://cnki.help}
   model:
     base-url: ${AI_BASE_URL:https://api.example.com/v1}
     api-key: ${AI_API_KEY:}

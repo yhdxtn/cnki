@@ -1,0 +1,30 @@
+CREATE TABLE writing_proposals (
+ id CHAR(36) PRIMARY KEY, owner VARCHAR(80) NOT NULL, title VARCHAR(300) NOT NULL,
+ discipline VARCHAR(120) NOT NULL, degree VARCHAR(40) NOT NULL, target_words INT NOT NULL,
+ brief TEXT NOT NULL, sources TEXT NOT NULL, content MEDIUMTEXT NOT NULL,
+ purchased BOOLEAN NOT NULL DEFAULT FALSE, version INT NOT NULL DEFAULT 0,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ INDEX idx_proposal_owner (owner, updated_at)
+);
+CREATE TABLE writing_orders (
+ id CHAR(36) PRIMARY KEY, proposal_id CHAR(36) UNIQUE, owner VARCHAR(80) NOT NULL,
+ kind VARCHAR(20) NOT NULL DEFAULT 'PROPOSAL', points INT NOT NULL DEFAULT 0,
+ pay_type VARCHAR(20) NOT NULL,
+ amount_fen INT NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+ provider_trade VARCHAR(100) UNIQUE, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ paid_at TIMESTAMP NULL, FOREIGN KEY (proposal_id) REFERENCES writing_proposals(id)
+);
+CREATE TABLE writing_wallets (
+ owner VARCHAR(80) PRIMARY KEY, balance INT NOT NULL DEFAULT 0, CHECK (balance >= 0)
+);
+CREATE TABLE writing_ledger (
+ id CHAR(36) PRIMARY KEY, owner VARCHAR(80) NOT NULL, delta INT NOT NULL,
+ reason VARCHAR(300) NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE writing_versions (
+ id CHAR(36) PRIMARY KEY, proposal_id CHAR(36) NOT NULL, version INT NOT NULL,
+ operation VARCHAR(20) NOT NULL, instructions TEXT NOT NULL, content MEDIUMTEXT NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE (proposal_id, version), FOREIGN KEY (proposal_id) REFERENCES writing_proposals(id)
+);

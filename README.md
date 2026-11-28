@@ -1,6 +1,6 @@
 # cnki.help 学术写作与演示平台
 
-[cnki.help](https://cnki.help/) 提供邮箱验证码注册、登录、项目管理和章节草稿生成。用户使用自己的邮箱注册网站账号，验证码从 `noreply@cnki.help` 发出。写作工作台通过服务端调用 `gpt-6-luna`，用户可以预览草稿并插入当前章节。编辑区内容保存在当前页面内。
+[cnki.help](https://cnki.help/) 提供邮箱验证码注册、登录、项目管理和章节草稿生成。用户使用自己的邮箱注册网站账号，验证码从 `noreply@cnki.help` 发出。专业开题报告工作台通过服务端调用 `gpt-6-luna`，支持每篇 ¥9.90 直接支付、积分充值、10 积分 AI 修改、云端保存、历史版本和 Word 导出。
 
 ## 项目结构
 
@@ -12,7 +12,7 @@
 | `deploy/` | 线上 Nginx、PHP-FPM 和 systemd 配置参考，含外置配置示例 |
 | `docker-compose.yml` | 原项目的本地开发 MySQL 服务 |
 
-管理后台位于 `/admin`。写作接口与项目接口由 Nginx 校验会话后转发，Java 服务监听回环地址。首页和管理页含演示数据，PPT 工作台支持页面编辑、排序和 PptxGenJS 4.0.1 导出，文字可在 PowerPoint 中继续编辑。文献和 Word 导出部分功能仍为界面原型。
+管理后台位于 `/admin`。写作接口与项目接口由 Nginx 校验会话后转发，Java 服务监听回环地址。首页最近报告使用真实数据，部分旧管理页面仍含演示数据，PPT 工作台支持页面编辑、排序和 PptxGenJS 4.0.1 导出，文字可在 PowerPoint 中继续编辑。文献模块部分功能仍为界面原型，开题报告工作台支持原生 DOCX 导出。
 
 ## 构建
 
@@ -44,3 +44,7 @@ PowerShell 中先执行 `$env:VITE_API_BASE_URL='/api'`，再执行 `npm run bui
 ## 校园手绘版更新
 
 全站采用暖米色纸张、墨蓝描边、书本插画和自适应布局。PPT 导出与页面预览使用同一份幻灯片数据，内容超出版面容量时提示拆页。验证说明见 docs/CAMPUS-NOTEBOOK-UI.md。
+
+## 专业写作与支付版
+
+完整说明见 [docs/PROFESSIONAL-WRITING.md](docs/PROFESSIONAL-WRITING.md)，包括计费规则、外置支付配置、回调路由、升级步骤和验证边界。项目包中的 `release/` 提供编译成品。

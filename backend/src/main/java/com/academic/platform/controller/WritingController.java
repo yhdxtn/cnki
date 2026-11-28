@@ -25,6 +25,7 @@ public class WritingController {
     @PostMapping("/generate")
     public Map<String,String> generate(@RequestHeader("X-Cnki-Owner") String owner,
                                        @Valid @RequestBody SectionRequest request) {
-        return Map.of("text", gateway.generate(request.title(), request.section(), request.instructions()));
+        throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.GONE,
+            "请使用开题报告工作台，购买报告后生成或使用积分修改");
     }
 }
