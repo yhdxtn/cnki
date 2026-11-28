@@ -1,5 +1,6 @@
 <template>
 <div class="professional-writing">
+ <nav class="writing-switch" aria-label="写作类型"><router-link to="/workspace" class="current">开题报告 · ¥9.90 / 篇</router-link><router-link to="/thesis">毕业论文写作 →</router-link></nav>
  <header class="writing-heading"><div><span class="eyebrow">RESEARCH WORKSPACE</span><h1>开题报告工作台</h1><p>从研究问题到可执行方案，让每一步写作都有依据。</p></div><div class="balance"><small>我的积分</small><strong>{{wallet.balance}}</strong><button @click="showRecharge=true">充值积分</button></div></header>
  <div v-if="message" class="writing-message" role="status">{{message}}<button @click="message=''" aria-label="关闭消息">×</button></div>
  <div v-if="!account.email" class="writing-notice">登录后保存研究项目、购买报告和管理历史版本。<router-link to="/login?next=/workspace">登录 / 注册</router-link></div>
@@ -55,7 +56,8 @@ const validRecharge=computed(()=>Number.isInteger(rechargeYuan.value)&&rechargeY
 const date=(value:string)=>new Date(value).toLocaleString('zh-CN')
 async function attempt(action:()=>Promise<void>){if(busy.value)return;busy.value=true;message.value='';try{await action()}catch(e){message.value=e instanceof Error?e.message:'操作失败，请重试'}finally{busy.value=false}}
 async function load(){[reports.value,wallet.value,catalog.value]=await Promise.all([request('proposals'),request('proposals/wallet'),request('payments/catalog')])}
-function canLeave(){return !busy.value&&(!dirty.value||window.confirm('正文尚未保存，确定离开？'))}
+let initializing=true
+function canLeave(){return (initializing||!busy.value)&&(!dirty.value||window.confirm('正文尚未保存，确定离开？'))}
 function newReport(){if(!canLeave())return;selected.value=null;draft.value='';router.replace({path:'/workspace'})}
 async function openReport(id:string){if(!canLeave())return;await attempt(async()=>{selected.value=await request<Proposal>('proposals/'+id);draft.value=selected.value.content;instructions.value='';await router.replace({path:'/workspace',query:{id}})})}
 async function create(){await attempt(async()=>{selected.value=await request<Proposal>('proposals',brief);draft.value=selected.value.content;await load();await router.replace({path:'/workspace',query:{id:selected.value.id}})})}
@@ -84,7 +86,7 @@ async function downloadWord(){await attempt(async()=>{const {exportDocx}=await i
 function printReport(){window.print()}
 function unload(e:BeforeUnloadEvent){if(!redirecting&&(dirty.value||busy.value)){e.preventDefault();e.returnValue=''}}
 onBeforeRouteLeave(()=>canLeave())
-onMounted(async()=>{window.addEventListener('beforeunload',unload);await attempt(async()=>{await refreshAccount();if(!account.email)return;await load();if(typeof route.query.id==='string'){selected.value=await request('proposals/'+route.query.id);draft.value=selected.value!.content}});if(typeof route.query.order==='string'&&account.email){showOrders.value=true;await refreshOrder(route.query.order)}})
+onMounted(async()=>{window.addEventListener('beforeunload',unload);try{await attempt(async()=>{await refreshAccount();if(!account.email)return;await load();if(typeof route.query.id==='string'){selected.value=await request('proposals/'+route.query.id);draft.value=selected.value!.content}});if(typeof route.query.order==='string'&&account.email){showOrders.value=true;await refreshOrder(route.query.order)}}finally{initializing=false}})
 onUnmounted(()=>window.removeEventListener('beforeunload',unload))
 </script>
 <style src="../writing.css"></style>

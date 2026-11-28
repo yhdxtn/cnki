@@ -73,8 +73,6 @@
 
 <script setup lang="ts">
 import {computed,ref,watch} from 'vue'
-import JSZip from 'jszip'
-import pptxgen from 'pptxgenjs'
 import {ElMessage} from 'element-plus'
 import 'element-plus/es/components/message/style/css.mjs'
 
@@ -87,7 +85,7 @@ const candidateSlides=ref<DeckSlide[]>([]),speech=ref(''),missingEvidence=ref<st
 const current=computed(()=>slides.value[slideIndex.value]),previewSlides=computed(()=>previewMode.value==='candidate'&&candidateSlides.value.length?candidateSlides.value:slides.value),previewCurrent=computed(()=>previewSlides.value[Math.min(previewIndex.value,previewSlides.value.length-1)]||slides.value[0]),bulletText=computed({get:()=>current.value?.bullets.join('\n')||'',set:(v:string)=>{if(current.value)current.value.bullets=v.split(/\r?\n/).filter(x=>x.trim())}}),slideTheme=computed(()=>({'--slide-bg':'#'+theme.value.bg,'--slide-primary':'#'+theme.value.primary,'--slide-accent':'#'+theme.value.accent,'--slide-text':'#'+theme.value.text,'--slide-muted':'#'+theme.value.muted} as any))
 watch(previewMode,()=>previewIndex.value=0)
 async function uploadDocx(e:Event){const file=(e.target as HTMLInputElement).files?.[0];if(!file)return;extracting.value=true;try{const fd=new FormData();fd.append('file',file);const r=await fetch('/api/slides/extract-docx',{method:'POST',credentials:'same-origin',body:fd});const d=await r.json();if(!r.ok)throw new Error(d.message||'读取 Word 失败');sourceText.value=d.text;sourceFile.value=file.name;ElMessage.success(`已读取 ${d.characters} 个字符；检测到 ${d.embeddedImageCount||0} 张嵌入图片`);if(d.notice)ElMessage.info(d.notice)}catch(err){ElMessage.error(err instanceof Error?err.message:'Word 解析失败')}finally{extracting.value=false;(e.target as HTMLInputElement).value=''}}
-async function uploadPptTemplate(e:Event){const file=(e.target as HTMLInputElement).files?.[0];if(!file)return;try{const zip=await JSZip.loadAsync(file);const xml=await zip.file('ppt/theme/theme1.xml')?.async('text');if(!xml)throw new Error('未找到 PowerPoint 主题信息');const pick=(name:string,fallback:string)=>{const m=xml.match(new RegExp(`<a:${name}[^>]*>\\s*<a:srgbClr val="([0-9A-Fa-f]{6})"`,'i'))||xml.match(new RegExp(`<a:${name}[^>]*>\\s*<a:sysClr[^>]*lastClr="([0-9A-Fa-f]{6})"`,'i'));return (m?.[1]||fallback).toUpperCase()};theme.value={bg:pick('lt1','FFFFFF'),primary:pick('dk2','24476B'),accent:pick('accent1','2D91A8'),text:pick('dk1','24364B'),muted:pick('lt2','718096')};const f=xml.match(/<a:latin[^>]*typeface="([^"]+)"/);if(f?.[1])templateFont.value=f[1];templateName.value=file.name;ElMessage.success('已提取模板主题色与字体')}catch(err){ElMessage.error(err instanceof Error?err.message:'模板解析失败')}finally{(e.target as HTMLInputElement).value=''}}
+async function uploadPptTemplate(e:Event){const file=(e.target as HTMLInputElement).files?.[0];if(!file)return;try{const {default:JSZip}=await import('jszip');const zip=await JSZip.loadAsync(file);const xml=await zip.file('ppt/theme/theme1.xml')?.async('text');if(!xml)throw new Error('未找到 PowerPoint 主题信息');const pick=(name:string,fallback:string)=>{const m=xml.match(new RegExp(`<a:${name}[^>]*>\\s*<a:srgbClr val="([0-9A-Fa-f]{6})"`,'i'))||xml.match(new RegExp(`<a:${name}[^>]*>\\s*<a:sysClr[^>]*lastClr="([0-9A-Fa-f]{6})"`,'i'));return (m?.[1]||fallback).toUpperCase()};theme.value={bg:pick('lt1','FFFFFF'),primary:pick('dk2','24476B'),accent:pick('accent1','2D91A8'),text:pick('dk1','24364B'),muted:pick('lt2','718096')};const f=xml.match(/<a:latin[^>]*typeface="([^"]+)"/);if(f?.[1])templateFont.value=f[1];templateName.value=file.name;ElMessage.success('已提取模板主题色与字体')}catch(err){ElMessage.error(err instanceof Error?err.message:'模板解析失败')}finally{(e.target as HTMLInputElement).value=''}}
 function parseCandidate(raw:string){let t=raw.trim().replace(/^```(?:json)?\s*/i,'').replace(/```$/,'').trim();const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a)t=t.slice(a,b+1);const obj=JSON.parse(t);const list=Array.isArray(obj.slides)?obj.slides:[];return {slides:list.map((s:any,i:number)=>({id:1000+i,kind:s.kind||'content',title:String(s.title||`第${i+1}页`),subtitle:String(s.subtitle||''),bullets:Array.isArray(s.bullets)?s.bullets.map(String):[],speakerNotes:String(s.speakerNotes||''),visualSuggestion:String(s.visualSuggestion||'')})),speech:String(obj.speech||''),missing:Array.isArray(obj.missingEvidence)?obj.missingEvidence.map(String):[],qa:Array.isArray(obj.qaQuestions)?obj.qaQuestions:[]}}
 function generateTemplateDeck(){
   const rawLines=sourceText.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
@@ -147,7 +145,7 @@ async function exportPptx(){
   if(!slides.value.length)return
   exporting.value=true
   try{
-    const pptx=new pptxgen();pptx.layout='LAYOUT_WIDE';pptx.author='学术写作与演示平台';pptx.subject='论文答辩演示';pptx.title=slides.value[0].title
+    const {default:pptxgen}=await import('pptxgenjs');const pptx=new pptxgen();pptx.layout='LAYOUT_WIDE';pptx.author='学术写作与演示平台';pptx.subject='论文答辩演示';pptx.title=slides.value[0].title
     pptx.theme={headFontFace:templateFont.value,bodyFontFace:templateFont.value}
     const c=theme.value
     for(let index=0;index<slides.value.length;index++){

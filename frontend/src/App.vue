@@ -6,11 +6,11 @@
         <span>学术写作与演示平台</span>
       </div>
       <nav>
-        <a :class="active('/')" @click="$router.push('/')">首页</a>
-        <a :class="active('/workspace')" @click="$router.push('/workspace')">写作中心</a>
-        <a :class="active('/slides')" @click="$router.push('/slides')">演示中心</a>
-        <a :class="active('/library')" @click="$router.push('/library')">文献中心</a>
-        <a :class="active('/create')" @click="$router.push('/create')">新建项目</a>
+        <router-link to="/" :class="active('/')">首页</router-link>
+        <router-link to="/workspace" :class="active('/workspace')">写作中心</router-link>
+        <router-link to="/slides" :class="active('/slides')">演示中心</router-link>
+        <router-link to="/library" :class="active('/library')">文献中心</router-link>
+        <router-link to="/create" :class="active('/create')">新建项目</router-link>
         <a v-if="account.admin" @click="$router.push('/admin/integrations')">开放能力</a>
         <a v-if="account.admin" @click="$router.push('/admin')">管理后台</a>
       </nav>
@@ -19,6 +19,7 @@
         <template v-else><router-link to="/login">登录</router-link>　<router-link to="/register">注册</router-link></template>
       </div>
     </header>
+    <div v-if="routeLoading" class="route-progress" role="progressbar" aria-label="页面加载中"></div>
     <main><router-view/></main>
     <footer class="site-footer">
       <nav class="footer-links" aria-label="底部导航">
@@ -46,8 +47,9 @@
 import {onMounted} from 'vue'
 import {useRoute,useRouter} from 'vue-router'
 import {account,refreshAccount} from './account'
+import {preloadWorkspaceRoutes,routeLoading} from './router'
 const router=useRouter(),route=useRoute()
-onMounted(()=>refreshAccount().catch(()=>{}))
+onMounted(()=>{refreshAccount().catch(()=>{});setTimeout(preloadWorkspaceRoutes,800)})
 async function logout(){const r=await fetch('/account/logout',{method:'POST'});if(r.ok){Object.assign(account,{email:null,admin:false});await router.replace('/')}}
-const active=(p:string)=>route.path===p?'selected':''
+const active=(p:string)=>route.path===p||(p==='/workspace'&&route.path==='/thesis')?'selected':''
 </script>

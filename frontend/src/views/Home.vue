@@ -31,7 +31,7 @@ import {refreshAccount} from '../account'
 import {request,type Proposal} from '../commerce'
 const entries=[
  {title:'开题报告',desc:'¥9.90 / 篇 · 专业结构 · 云端保存与版本管理',icon:'✎',color:'blue',path:'/workspace'},
- {title:'毕业论文',desc:'组织章节内容，规范论文表达',icon:'📚',color:'purple',path:'/create'},
+ {title:'毕业论文',desc:'组织章节内容，规范论文表达',icon:'📚',color:'purple',path:'/thesis'},
  {title:'参考文献',desc:'整理来源、管理条目与引用格式',icon:'❝',color:'green',path:'/library'},
  {title:'答辩演示',desc:'制作可编辑、可下载的答辩 PPT',icon:'▤',color:'orange',path:'/slides'}
 ]

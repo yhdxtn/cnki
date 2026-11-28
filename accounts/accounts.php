@@ -45,9 +45,9 @@ if ($path === 'register' || $path === 'code') {
         reply(503,['message'=>'注册服务暂时不可用，请稍后重试。']);
     }
 } elseif ($path === 'login') {
-    if ($name==='owner') {
+    if ($name==='421315170') {
         if (!hash_equals($config['admin'],crypt($pass,$config['admin']))) reply(401,['message'=>'账号或密码错误']);
-        $id='admin';$email='owner';
+        $id='admin';$email='421315170';
     } else {
         $email=$name;
         $stmt=$db->prepare('SELECT id,password_hash FROM cnki_site_users WHERE email=?');
