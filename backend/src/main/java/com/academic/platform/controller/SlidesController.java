@@ -3,9 +3,9 @@ package com.academic.platform.controller;
 import com.academic.platform.service.ModelGateway;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import org.apache.poi.xwpf.usermodel.*;
-import org.apache.poi.hwpf.HWPFDocument;
-import org.apache.poi.hwpf.extractor.WordExtractor;
+import com.academic.platform.service.DocxReader;
+
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -37,40 +37,16 @@ public class SlidesController {
         if(file.isEmpty() || file.getSize()>30L*1024*1024) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"文件为空或超过30MB");
         String name=Objects.toString(file.getOriginalFilename(),"paper.docx");
         String lowerName=name.toLowerCase(Locale.ROOT);
-        if(!lowerName.endsWith(".docx") && !lowerName.endsWith(".doc")) throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,"请上传 DOC 或 DOCX 格式的 Word 文件");
-        if(lowerName.endsWith(".doc")) {
-            try(HWPFDocument legacy=new HWPFDocument(file.getInputStream()); WordExtractor extractor=new WordExtractor(legacy)) {
-                String text=Objects.toString(extractor.getText(),"").strip();
-                if(text.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Word 文件中没有可提取的正文");
-                if(text.length()>60000) text=text.substring(0,60000);
-                return Map.of("fileName",name,"characters",text.length(),"text",text,"embeddedImageCount",0,
-                    "notice","已读取旧版 DOC 正文。旧版 DOC 的表格、图片、公式及复杂版式提取能力有限，建议另存为 DOCX 后上传。");
-            } catch(ResponseStatusException e){ throw e; }
-            catch(Exception e){ throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"旧版 DOC 解析失败，请尝试另存为 DOCX",e); }
-        }
-        try(XWPFDocument doc=new XWPFDocument(file.getInputStream())) {
-            StringBuilder out=new StringBuilder();
-            int imageCount = 0;
-            for(XWPFParagraph p:doc.getParagraphs()) {
-                String text=p.getText();
-                if(text!=null&&!text.isBlank()) {
-                    String style=Objects.toString(p.getStyle(), "");
-                    boolean heading=style.toLowerCase(Locale.ROOT).startsWith("heading") || style.contains("标题");
-                    out.append(heading ? "\n## " : "").append(text.strip()).append('\n');
-                }
-                for(XWPFRun run:p.getRuns()) imageCount += run.getEmbeddedPictures().size();
-            }
-            for(XWPFTable table:doc.getTables()) {
-                out.append("\n[表格]\n");
-                for(XWPFTableRow row:table.getRows()) out.append(String.join(" | ",row.getTableCells().stream().map(XWPFTableCell::getText).toList())).append('\n');
-            }
-            String text=out.toString().strip();
-            if(text.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Word 文件中没有可提取的正文");
-            if(text.length()>60000) text=text.substring(0,60000);
-            return Map.of("fileName",name,"characters",text.length(),"text",text,"embeddedImageCount",imageCount,
-                "notice","已提取段落、标题样式和表格文本。检测到的嵌入图片数量仅作提示，当前不会将图片内容自动识别为数据；请检查图表、公式、脚注及图片中的数值。生成内容以原文为依据，不会推测缺失数据。");
-        } catch(ResponseStatusException e){ throw e; }
-        catch(Exception e){ throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"DOCX 解析失败，请检查文件是否损坏",e); }
+        if(!lowerName.endsWith(".docx")) throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,"请将文件另存为 DOCX 后上传");
+        try {
+            var result=DocxReader.read(file.getInputStream());String text=result.text();
+            if(text.isBlank())throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Word 文件中没有可提取的正文");
+            if(text.length()>60000)text=text.substring(0,60000);
+            return Map.of("fileName",name,"characters",text.length(),"text",text,"embeddedImageCount",result.imageCount(),
+                "notice","已提取段落、标题和表格文本。图片仅统计数量，不会自动识别图片内容；请核对公式、脚注与图表中的数值。");
+        } catch(ResponseStatusException e){throw e;}
+        catch(Exception e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"DOCX 解析失败，请检查文件是否损坏",e);}
+
     }
 
     @PostMapping("/generate")

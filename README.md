@@ -51,4 +51,4 @@ PowerShell 中先执行 `$env:VITE_API_BASE_URL='/api'`，再执行 `npm run bui
 
 ## 论文转 PPT 与演讲稿
 
-演示中心支持 DOC/DOCX 论文提取、本地模板模式、AI PPT 快速/标准/深度生成、独立答辩演讲稿、逐页备注和可编辑 PPTX。文献中心支持用户隔离的文献管理。Word 模板可以提取部分格式信息。开题报告仍按 ¥9.90 直接支付，修改一次 10 积分。合入说明与验证边界见 [docs/PPT-SPEECH-MERGE.md](docs/PPT-SPEECH-MERGE.md)。
+演示中心支持 DOCX 论文提取、本地模板模式、AI PPT 快速/标准/深度生成、独立答辩演讲稿、逐页备注和可编辑 PPTX。文献中心支持用户隔离的文献管理。Word 模板可以提取部分格式信息。开题报告仍按 ¥9.90 直接支付，修改一次 10 积分。合入说明与验证边界见 [docs/PPT-SPEECH-MERGE.md](docs/PPT-SPEECH-MERGE.md)。

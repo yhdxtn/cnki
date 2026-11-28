@@ -1,9 +1,11 @@
 # PPT / 演讲稿升级合入说明
 
-本次从用户提供的 `cnki-academic-ppt-speech-credit-upgrade-20261128.zip` 选取论文转 PPT、独立演讲稿、DOC/DOCX 解析、Word 模板解析和文献中心。压缩包内的说明作为参考资料，未视为用户的新付款指令。
+本次从用户提供的 `cnki-academic-ppt-speech-credit-upgrade-20261128.zip` 选取论文转 PPT、独立演讲稿、DOCX 解析、Word 模板解析和文献中心。压缩包内的说明作为参考资料，未视为用户的新付款指令。
 
 现行开题报告继续 **¥9.90/篇直接支付**，AI 修改仍为 **10 积分/次**。压缩包中“990 积分购买开题报告”和未闭环的会员/论文商品收费改动没有合入。PPT 与演讲稿没有设置未获用户指定的收费价格。
 
 前端 PPT 工作台支持本地模板模式、AI 模式的快速/标准/深度档、逐页备注、独立演讲稿和可编辑 PPTX 导出；文献中心支持按用户隔离的增删改查及常用格式导入导出。Word 模板分析只识别部分段落样式，不能原样复制模板的复杂版式。AI 配图须另行配置 `IMAGE_BASE_URL`、`IMAGE_MODEL`、`IMAGE_API_KEY`；未配置时按钮返回明确错误。
 
 验证：Java 21 Maven 编译与原有 11 项商业交易测试通过；新增 DOCX 提取/模板解析测试通过。Vue TypeScript 检查与 Vite 生产构建通过。上线后还需用实际论文样本验证模型输出及 PowerPoint/LibreOffice 的视觉结果。
+
+服务器传输较慢，本版使用 JDK 内置 ZIP/XML 解析 DOCX，不增加大型 POI 依赖。旧版 DOC 请先另存为 DOCX。
