@@ -5,15 +5,25 @@
         <span class="brand-icon"><img src="/mascot-book.svg" alt="" /></span>
         <span>学术写作与演示平台</span>
       </div>
-      <button class="mobile-nav-toggle" type="button" :aria-expanded="mobileMenuOpen" aria-controls="primary-nav" @click="mobileMenuOpen=!mobileMenuOpen">{{mobileMenuOpen?'关闭':'菜单'}} <span aria-hidden="true">{{mobileMenuOpen?'×':'☰'}}</span></button>
-      <nav id="primary-nav" :class="{open:mobileMenuOpen}" aria-label="主导航" @click="mobileMenuOpen=false">
+      <details ref="mobileMenu" class="mobile-menu"><summary>菜单 <span aria-hidden="true">☰</span></summary>
+        <nav aria-label="手机主导航" @click="closeMobileMenu">
+          <router-link to="/" :class="active('/')">首页</router-link>
+          <router-link to="/workspace" :class="active('/workspace')">写作中心</router-link>
+          <router-link to="/slides" :class="active('/slides')">演示中心</router-link>
+          <router-link to="/library" :class="active('/library')">文献中心</router-link>
+          <router-link to="/create" :class="active('/create')">新建项目</router-link>
+          <router-link v-if="account.admin" to="/admin/integrations">开放能力</router-link>
+          <router-link v-if="account.admin" to="/admin">管理后台</router-link>
+        </nav>
+      </details>
+      <nav id="primary-nav" aria-label="主导航">
         <router-link to="/" :class="active('/')">首页</router-link>
         <router-link to="/workspace" :class="active('/workspace')">写作中心</router-link>
         <router-link to="/slides" :class="active('/slides')">演示中心</router-link>
         <router-link to="/library" :class="active('/library')">文献中心</router-link>
         <router-link to="/create" :class="active('/create')">新建项目</router-link>
-        <a v-if="account.admin" @click="$router.push('/admin/integrations')">开放能力</a>
-        <a v-if="account.admin" @click="$router.push('/admin')">管理后台</a>
+        <router-link v-if="account.admin" to="/admin/integrations">开放能力</router-link>
+        <router-link v-if="account.admin" to="/admin">管理后台</router-link>
       </nav>
       <div class="user">
         <template v-if="account.email"><span class="user-name" :title="account.email">{{account.email}}</span><button @click="logout">退出</button></template>
@@ -50,8 +60,9 @@ import {useRoute,useRouter} from 'vue-router'
 import {account,refreshAccount} from './account'
 import {preloadWorkspaceRoutes,routeLoading} from './router'
 const router=useRouter(),route=useRoute()
-const mobileMenuOpen=ref(false)
-watch(()=>route.fullPath,()=>{mobileMenuOpen.value=false})
+const mobileMenu=ref<HTMLDetailsElement|null>(null)
+const closeMobileMenu=()=>{mobileMenu.value?.removeAttribute('open')}
+watch(()=>route.fullPath,closeMobileMenu)
 onMounted(()=>{refreshAccount().catch(()=>{});setTimeout(preloadWorkspaceRoutes,800)})
 async function logout(){const r=await fetch('/account/logout',{method:'POST'});if(r.ok){Object.assign(account,{email:null,admin:false});await router.replace('/')}}
 const active=(p:string)=>route.path===p||(p==='/workspace'&&route.path==='/thesis')?'selected':''
