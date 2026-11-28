@@ -1,6 +1,6 @@
 <template>
 <div class="professional-writing">
- <nav class="writing-switch" aria-label="写作类型"><router-link to="/workspace" class="current">开题报告 · ¥{{formatPrice(catalog.priceFen)}} / 篇</router-link><router-link to="/thesis">毕业论文写作 →</router-link></nav>
+ <nav class="writing-switch" aria-label="写作类型"><router-link to="/workspace" class="current">开题报告 · ¥{{formatPrice(catalog.priceFen)}} / 篇</router-link><router-link to="/thesis">毕业论文写作 →</router-link><router-link to="/polish">独立写作与润色 →</router-link></nav>
  <header class="writing-heading"><div><span class="eyebrow">RESEARCH WORKSPACE</span><h1>开题报告工作台</h1><p>从研究问题到可执行方案，让每一步写作都有依据。</p></div><div class="balance"><small>我的积分</small><strong>{{wallet.balance}}</strong><button @click="showRecharge=true">充值积分</button></div></header>
  <div v-if="message" class="writing-message" role="status">{{message}}<button @click="message=''" aria-label="关闭消息">×</button></div>
  <div v-if="!account.email" class="writing-notice">登录后保存研究项目、购买报告和管理历史版本。<router-link to="/login?next=/workspace">登录 / 注册</router-link></div>

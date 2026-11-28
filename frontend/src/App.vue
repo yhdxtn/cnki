@@ -9,6 +9,7 @@
         <nav aria-label="手机主导航" @click="closeMobileMenu">
           <router-link to="/" :class="active('/')">首页</router-link>
           <router-link to="/workspace" :class="active('/workspace')">写作中心</router-link>
+          <router-link to="/polish" :class="active('/polish')">学术润色</router-link>
           <router-link to="/slides" :class="active('/slides')">演示中心</router-link>
           <router-link to="/library" :class="active('/library')">文献中心</router-link>
           <router-link to="/create" :class="active('/create')">新建项目</router-link>
@@ -19,6 +20,7 @@
       <nav id="primary-nav" aria-label="主导航">
         <router-link to="/" :class="active('/')">首页</router-link>
         <router-link to="/workspace" :class="active('/workspace')">写作中心</router-link>
+        <router-link to="/polish" :class="active('/polish')">学术润色</router-link>
         <router-link to="/slides" :class="active('/slides')">演示中心</router-link>
         <router-link to="/library" :class="active('/library')">文献中心</router-link>
         <router-link to="/create" :class="active('/create')">新建项目</router-link>

@@ -6,6 +6,7 @@
    <p>从开题报告、毕业论文到答辩演示，把资料整理、写作和展示放在一个工作台。</p><i></i>
    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px">
     <button class="primary" @click="$router.push('/create')">✎　开始写作</button>
+    <button class="el-button" @click="$router.push('/polish')">✦　独立写作与润色</button>
     <button class="el-button" @click="$router.push('/slides')">▤　制作答辩 PPT</button>
    </div>
   </div>
