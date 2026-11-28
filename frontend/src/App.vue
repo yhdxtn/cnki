@@ -5,7 +5,8 @@
         <span class="brand-icon"><img src="/mascot-book.svg" alt="" /></span>
         <span>学术写作与演示平台</span>
       </div>
-      <nav>
+      <button class="mobile-nav-toggle" type="button" :aria-expanded="mobileMenuOpen" aria-controls="primary-nav" @click="mobileMenuOpen=!mobileMenuOpen">{{mobileMenuOpen?'关闭':'菜单'}} <span aria-hidden="true">{{mobileMenuOpen?'×':'☰'}}</span></button>
+      <nav id="primary-nav" :class="{open:mobileMenuOpen}" aria-label="主导航" @click="mobileMenuOpen=false">
         <router-link to="/" :class="active('/')">首页</router-link>
         <router-link to="/workspace" :class="active('/workspace')">写作中心</router-link>
         <router-link to="/slides" :class="active('/slides')">演示中心</router-link>
@@ -15,7 +16,7 @@
         <a v-if="account.admin" @click="$router.push('/admin')">管理后台</a>
       </nav>
       <div class="user">
-        <template v-if="account.email">{{account.email}}　<button @click="logout">退出</button></template>
+        <template v-if="account.email"><span class="user-name" :title="account.email">{{account.email}}</span><button @click="logout">退出</button></template>
         <template v-else><router-link to="/login">登录</router-link>　<router-link to="/register">注册</router-link></template>
       </div>
     </header>
@@ -44,11 +45,13 @@
   </div>
 </template>
 <script setup lang="ts">
-import {onMounted} from 'vue'
+import {onMounted,ref,watch} from 'vue'
 import {useRoute,useRouter} from 'vue-router'
 import {account,refreshAccount} from './account'
 import {preloadWorkspaceRoutes,routeLoading} from './router'
 const router=useRouter(),route=useRoute()
+const mobileMenuOpen=ref(false)
+watch(()=>route.fullPath,()=>{mobileMenuOpen.value=false})
 onMounted(()=>{refreshAccount().catch(()=>{});setTimeout(preloadWorkspaceRoutes,800)})
 async function logout(){const r=await fetch('/account/logout',{method:'POST'});if(r.ok){Object.assign(account,{email:null,admin:false});await router.replace('/')}}
 const active=(p:string)=>route.path===p||(p==='/workspace'&&route.path==='/thesis')?'selected':''

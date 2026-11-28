@@ -16,6 +16,13 @@
      <el-table-column prop="source" label="来源" min-width="140" show-overflow-tooltip/><el-table-column prop="doi" label="DOI" min-width="120" show-overflow-tooltip/>
      <el-table-column label="操作" width="150" fixed="right"><template #default="scope"><el-button link type="primary" @click="edit(scope.row as RefItem)">编辑</el-button><el-button link type="danger" @click="remove(scope.row as RefItem)">删除</el-button></template></el-table-column>
     </el-table>
+    <div class="library-mobile-list" aria-label="文献列表">
+     <p v-if="!filtered.length" class="library-mobile-empty">{{loading?'正在加载文献…':'暂无文献，添加或导入你的第一条参考文献。'}}</p>
+     <article v-for="item in filtered" :key="item.id" class="library-mobile-card">
+      <strong>{{item.title}}</strong><p>{{item.authors||'作者待补充'}} <span v-if="item.year">· {{item.year}}</span></p><p v-if="item.source">{{item.source}}</p>
+      <div class="mobile-card-actions"><button @click="copyOne(item)">复制引用</button><button @click="edit(item)">编辑</button><button @click="remove(item)">删除</button></div>
+     </article>
+    </div>
     <div class="library-bottom"><span>选中 {{selectedRows.length}} 条</span><div><el-button size="small" :disabled="!selectedRows.length" @click="exportSelected">导出选中</el-button><el-button size="small" :disabled="!selectedRows.length" @click="copyCitations">复制引用</el-button></div></div>
    </div>
    <aside class="panel citation-panel"><span class="eyebrow">CITATION STYLE</span><h2>引用格式</h2><el-select v-model="citationStyle" @change="saveStyle"><el-option label="APA（第7版）" value="APA 7th"/><el-option label="GB/T 7714—2015" value="GB/T 7714"/><el-option label="MLA（第9版）" value="MLA 9th"/><el-option label="Chicago" value="Chicago"/></el-select><p>引用预览</p><blockquote>{{previewCitation}}</blockquote><el-button type="primary" :disabled="!filtered.length" @click="copyCitations">复制参考文献表</el-button><small>引用信息由你提供或导入。正式提交前请核对原始出版物及 DOI。</small></aside>
@@ -68,6 +75,7 @@ function exportCsv(){const data=filtered.value;const keys=['title','authors','ye
 function exportBib(){download('references.bib',filtered.value.map((x,i)=>`@article{ref${i+1},\n  title={${x.title}},\n  author={${x.authors}},\n  year={${x.year||''}},\n  journal={${x.source||''}},\n  doi={${x.doi||''}}\n}`).join('\n\n'))}
 function exportSelected(){download('selected-references.txt',selectedRows.value.map(formatCitation).join('\n\n'))}
 async function copyCitations(){const list=(selectedRows.value.length?selectedRows.value:filtered.value).map(formatCitation).join('\n\n');try{await navigator.clipboard.writeText(list);ElMessage.success('引用已复制')}catch{download('references.txt',list)}}
+async function copyOne(item:RefItem){const citation=formatCitation(item);try{await navigator.clipboard.writeText(citation);ElMessage.success('引用已复制')}catch{download('reference.txt',citation)}}
 function saveStyle(){localStorage.setItem('cnki-citation-style',citationStyle.value);rows.value=rows.value.map(x=>({...x,citationStyle:citationStyle.value}))}
 onMounted(()=>{citationStyle.value=localStorage.getItem('cnki-citation-style')||'APA 7th';load()})
 </script>
