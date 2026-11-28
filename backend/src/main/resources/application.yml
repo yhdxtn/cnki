@@ -31,3 +31,8 @@ app:
     base-url: ${AI_BASE_URL:https://api.example.com/v1}
     api-key: ${AI_API_KEY:}
     model: ${AI_MODEL:gpt-6-luna}
+
+  image:
+    base-url: ${IMAGE_BASE_URL:https://api.example.com/v1}
+    api-key: ${IMAGE_API_KEY:}
+    model: ${IMAGE_MODEL:}

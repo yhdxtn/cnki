@@ -37,12 +37,18 @@ public class ModelGateway {
     }
 
     public String generate(String title, String section, String instructions) {
-        if (!configured) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
-        String system = "你是中文学术写作助手。根据提供的论文题目、章节和要求生成可供编辑的中文草稿。"
-                + "使用纯文本自然段。不要虚构文献、引文、数据或研究结论；缺失的实证资料用［待补充］标明。";
+        return generate(title, section, instructions, 7000);
+    }
+
+    public String generate(String title, String section, String instructions, int maxTokens) {
+        if (!configured) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "请先在服务端配置文本模型 API Key");
+        int safeMaxTokens = Math.max(512, Math.min(maxTokens, 12000));
+        String system = "你是严谨的中文学术写作与演示助手。严格遵循用户指定的输出格式；如要求 JSON，必须输出可解析的纯 JSON，不得添加 Markdown 围栏。"
+                + "不要虚构文献、引文、数据、样本量或研究结论；缺失的实证资料用［待补充］标明。区分原文事实、合理归纳和待补充信息。";
         String prompt = "题目：" + title + "\n章节：" + section + "\n写作要求：" + instructions;
         var request = Map.of("model", model, "messages", List.of(
-                Map.of("role","system","content",system), Map.of("role","user","content",prompt)));
+                Map.of("role","system","content",system), Map.of("role","user","content",prompt)),
+                "temperature", 0.25, "max_tokens", safeMaxTokens);
         try {
             JsonNode result = client.post().uri("/chat/completions")
                     .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
