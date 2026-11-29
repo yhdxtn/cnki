@@ -2,6 +2,7 @@
  <div class="page library-page">
   <section class="page-banner"><div><span class="eyebrow">REFERENCE LIBRARY</span><h1>文献中心</h1><p>集中管理来源、校验元数据，并为写作项目生成规范引用。</p></div><div class="library-count"><b>{{filtered.length}}</b><span>条文献</span></div></section>
   <section class="library-workspace">
+   <div class="cnki-source-panel"><div><strong>从知网查找参考文献</strong><p>在知网官方页面检索并核对题名、作者、年份与来源；导出 RIS、BibTeX 或 CSV 后，用下方“导入 / 导出”加入文献中心。知网访问和全文下载取决于你的账号或机构权限。</p></div><a href="https://kns.cnki.net/kns8s/AdvSearch" target="_blank" rel="noopener noreferrer">打开知网高级检索 ↗</a></div>
    <div class="library-main panel">
     <div class="library-toolbar">
      <el-input v-model="keyword" clearable placeholder="搜索题名、作者、关键词、DOI" @keyup.enter="load" />
@@ -34,6 +35,7 @@
   <el-alert v-if="notice" :title="notice" type="success" show-icon closable @close="notice=''" class="library-notice"/>
  </div>
 </template>
+<style scoped>.cnki-source-panel{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 20px;background:#eaf4f6;border:2px solid var(--ink);border-radius:17px}.cnki-source-panel strong{font-size:17px}.cnki-source-panel p{margin:7px 0 0;line-height:1.65;color:var(--ink2);font-size:13px}.cnki-source-panel a{flex:none;padding:10px 14px;border:1.5px solid var(--ink);border-radius:10px;background:white;font-weight:900;color:var(--ink)}@media(max-width:760px){.cnki-source-panel{flex-direction:column;align-items:stretch}.cnki-source-panel a{text-align:center}}</style>
 <script setup lang="ts">
 import {computed,onMounted,reactive,ref} from 'vue'
 import {ElMessage,ElMessageBox,ElAlert,ElButton,ElDialog,ElDropdown,ElDropdownItem,ElDropdownMenu,ElForm,ElFormItem,ElInput,ElInputNumber,ElOption,ElSelect,ElTable,ElTableColumn} from 'element-plus'

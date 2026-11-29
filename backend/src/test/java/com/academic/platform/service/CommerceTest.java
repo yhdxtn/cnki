@@ -31,7 +31,7 @@ class CommerceTest {
     static String uuid(){return UUID.randomUUID().toString();}
     @BeforeEach void setup(){
         context=new AnnotationConfigApplicationContext(Config.class);service=context.getBean(ProposalService.class);model=context.getBean(ModelGateway.class);db=context.getBean(JdbcTemplate.class);
-        db.execute("DROP ALL OBJECTS");new ResourceDatabasePopulator(new ClassPathResource("db/migration/V3__proposal_commerce.sql")).execute(context.getBean(DataSource.class));
+        db.execute("DROP ALL OBJECTS");new ResourceDatabasePopulator(new ClassPathResource("db/migration/V3__proposal_commerce.sql"),new ClassPathResource("db/migration/V5__proposal_language.sql")).execute(context.getBean(DataSource.class));
         when(model.generate(anyString(),anyString(),anyString())).thenReturn("一、研究背景\n测试报告正文，实际生成内容由模型提供。");
     }
     @AfterEach void close(){context.close();}
@@ -45,10 +45,20 @@ class CommerceTest {
     }
     @Test void titleOnlyCreationUsesWritingDefaults(){
         var result=(Map<String,Object>)new ProposalController(service).create("12",
-            new ProposalController.Brief("仅有论文标题",null,null,null,null,null));
+            new ProposalController.Brief("仅有论文标题",null,null,null,null,null,null));
         assertEquals(1990,((Number)result.get("price_fen")).intValue());
         assertTrue(String.valueOf(result.get("brief")).contains("仅提供论文题目"));
         assertEquals(3000,((Number)result.get("target_words")).intValue());
+    }
+    @Test void englishProposalPersistsLanguageAndUsesEnglishHeadings(){
+        String id=(String)service.create("12","Interview study","EN","Education","Master",3000,"Research plan","").get("id");
+        assertEquals("EN",service.get("12",id).get("language"));
+        buy(id);
+        service.write("12",id,"GENERATE","","",0,uuid());
+        var prompt=org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(model).generate(eq("Interview study"),eq("完整开题报告"),prompt.capture());
+        assertTrue(prompt.getValue().contains("Write the entire report in academic English"));
+        assertTrue(prompt.getValue().contains("Research Background and Significance"));
     }
     @Test void wrongAmountOrChannelCannotUnlock(){
         String id=proposal();String order=(String)service.order("12",id,"alipay").get("id");

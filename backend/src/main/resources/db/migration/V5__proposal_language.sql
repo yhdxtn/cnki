@@ -1,0 +1,1 @@
+ALTER TABLE writing_proposals ADD COLUMN language VARCHAR(2) NOT NULL DEFAULT 'ZH';

@@ -11,6 +11,7 @@
     <div class="writing-card"><div class="card-top"><div><span class="step-badge">01 / START WRITING</span><h2>开始写开题报告</h2></div><span class="price-tag">¥{{formatPrice(catalog.priceFen)}} <small>/ 篇</small></span></div><p class="muted">输入论文标题，可选上传学校的 Word 模板或写作要求。支付成功后自动调用写作模型生成初稿。</p>
      <form @submit.prevent="create" class="brief-form">
       <label class="full">论文标题<input required maxlength="300" v-model.trim="brief.title" placeholder="例：数字化转型对中小企业创新绩效的影响"></label>
+      <label class="full">写作语言<select v-model="brief.language"><option value="ZH">中文论文</option><option value="EN">英文论文</option></select></label>
       <label class="full template-field">Word 模板或写作要求 <small>选填，DOCX，最大 8 MB</small><input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" :disabled="busy||templateBusy||!account.email" @change="analyzeTemplate"></label>
       <div v-if="templateBusy" class="full template-feedback" role="status">正在读取 Word 模板…</div>
       <div v-else-if="templateAnalysis" class="full template-feedback" role="status"><b>已读取：{{templateAnalysis.fileName}}</b><span>{{templateAnalysis.notice}}</span><details><summary>查看识别的文字和格式</summary><pre>{{templateAnalysis.extractedText.slice(0,2000)}}</pre></details><button type="button" @click="clearTemplate">移除模板</button></div>
@@ -20,7 +21,7 @@
     <div class="outline-preview"><b>报告结构</b><span v-for="(heading,index) in outline" :key="heading">{{String(index+1).padStart(2,'0')}}　{{heading}}</span></div>
    </template>
    <template v-else>
-    <div class="writing-card report-header"><div class="card-top"><div><span class="step-badge">{{selected.purchased?'已购买 · 云端保存':'研究信息已保存 · 待购买'}}</span><h2>{{selected.title}}</h2><p class="muted">{{selected.discipline==='未指定学科'?'按题目生成':selected.discipline}} · 目标 {{selected.target_words.toLocaleString()}} 字</p></div><button @click="newReport">新建</button></div><details><summary>模板与研究要求</summary><p class="preserve">{{selected.brief}}</p></details></div>
+    <div class="writing-card report-header"><div class="card-top"><div><span class="step-badge">{{selected.purchased?'已购买 · 云端保存':'研究信息已保存 · 待购买'}}</span><h2>{{selected.title}}</h2><p class="muted">{{selected.language==='EN'?'英文论文':'中文论文'}} · {{selected.discipline==='未指定学科'?'按题目生成':selected.discipline}} · 目标 {{selected.target_words.toLocaleString()}} {{selected.language==='EN'?'词':'字'}}</p></div><button @click="newReport">新建</button></div><details><summary>模板与研究要求</summary><p class="preserve">{{selected.brief}}</p></details></div>
     <div v-if="!selected.purchased" class="writing-card purchase-panel"><span class="step-badge">02 / CHECKOUT</span><h2>购买本篇开题报告</h2><p>支付后自动生成开题报告，云端保存历史版本，并可导出。</p><strong class="large-price">¥{{formatPrice(selected.price_fen)}}</strong><label class="payment-type">支付方式<select v-model="payType"><option v-for="channel in catalog.channels" :key="channel" :value="channel">{{channel==='alipay'?'支付宝':'微信支付'}}</option></select></label><button class="action-primary" :disabled="busy||!catalog.enabled" @click="purchase">{{catalog.enabled?'立即支付 ¥'+formatPrice(selected.price_fen):'支付暂未开通'}}</button><small>待支付订单按创建时金额结算；AI 修改另需 10 积分/次。</small></div>
     <div v-else-if="selected.version===0" class="writing-card purchase-panel"><span class="step-badge">03 / FIRST DRAFT</span><h2>准备生成初稿</h2><p>系统会依据论文标题和模板要求调用写作模型，通常需要一到两分钟。支付返回后会自动开始；若未启动，可点击下方按钮。</p><button class="action-primary" :disabled="busy" @click="write('GENERATE')">{{busy?'正在撰写，请稍候…':'生成完整开题报告'}}</button></div>
     <div v-else class="writing-card document-card"><div class="document-tools"><div><b>报告正文</b><small>版本 {{selected.version}} · {{wordCount}} 字 · {{dirty?'有未保存修改':'已保存'}}</small></div><div class="tool-buttons"><button @click="showHistory=!showHistory;loadHistory()">历史版本</button><button :disabled="busy" @click="downloadWord">导出 Word</button><button @click="download">TXT</button><button @click="printReport">打印 / PDF</button><button class="action-primary" :disabled="busy||!dirty" @click="write('SAVE')">保存修改</button></div></div>
@@ -43,7 +44,7 @@ import {account,refreshAccount} from '../account'
 import {request,type Proposal} from '../commerce'
 const route=useRoute(),router=useRouter()
 const reports=ref<Proposal[]>([]),selected=ref<Proposal|null>(null),draft=ref(''),instructions=ref(''),message=ref(''),busy=ref(false)
-const brief=reactive({title:''})
+const brief=reactive({title:'',language:'ZH' as 'ZH'|'EN'})
 type TemplateAnalysis={fileName:string;extractedText:string;promptContext:string;notice:string}
 const templateAnalysis=ref<TemplateAnalysis|null>(null),templateBusy=ref(false)
 const wallet=ref<{balance:number;ledger:any[]}>({balance:0,ledger:[]}),catalog=ref({enabled:false,channels:['alipay'],priceFen:1990})
@@ -72,9 +73,9 @@ async function attempt(action:()=>Promise<void>){if(busy.value)return;busy.value
 async function load(){[reports.value,wallet.value,catalog.value]=await Promise.all([request('proposals'),request('proposals/wallet'),request('payments/catalog')])}
 let initializing=true
 function canLeave(){return (initializing||!busy.value)&&(!dirty.value||window.confirm('正文尚未保存，确定离开？'))}
-function newReport(){if(!canLeave())return;selected.value=null;draft.value='';brief.title='';clearTemplate();router.replace({path:'/workspace'})}
+function newReport(){if(!canLeave())return;selected.value=null;draft.value='';brief.title='';brief.language='ZH';clearTemplate();router.replace({path:'/workspace'})}
 async function openReport(id:string){if(!canLeave())return;await attempt(async()=>{selected.value=await request<Proposal>('proposals/'+id);draft.value=selected.value.content;instructions.value='';await router.replace({path:'/workspace',query:{id}})})}
-async function create(){await attempt(async()=>{selected.value=await request<Proposal>('proposals',{title:brief.title,brief:templateAnalysis.value?.promptContext||''});draft.value=selected.value.content;await load();await router.replace({path:'/workspace',query:{id:selected.value.id}});submitCheckout(await request('payments/proposal',{proposalId:selected.value.id,type:payType.value}))})}
+async function create(){await attempt(async()=>{selected.value=await request<Proposal>('proposals',{title:brief.title,language:brief.language,brief:templateAnalysis.value?.promptContext||''});draft.value=selected.value.content;await load();await router.replace({path:'/workspace',query:{id:selected.value.id}});submitCheckout(await request('payments/proposal',{proposalId:selected.value.id,type:payType.value}))})}
 let redirecting=false
 function submitCheckout(data:any){
  const action=new URL(data.action)
