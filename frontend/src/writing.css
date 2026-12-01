@@ -26,3 +26,11 @@
 .chat-bubble small{display:block;margin-top:6px}
 .revision-prompt{font-size:13px}
 @media(max-width:700px){.revision-heading button{width:100%}.chat-bubble{max-width:96%}.revision-box .form-bottom button{width:100%}}
+.word-tools-dialog{width:560px}
+.word-tools-dialog input[type=file]{padding:10px;background:#f9fbfc}
+.word-check{padding:14px 16px;background:#f5f8fa;border:1px solid var(--wp-line);border-radius:8px}
+.word-check b{font-size:13px}
+.word-check p{margin:5px 0 0;font-size:13px;line-height:1.6}
+.word-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.word-settings label{font-size:12px}
+@media(max-width:700px){.word-settings{grid-template-columns:1fr}}
