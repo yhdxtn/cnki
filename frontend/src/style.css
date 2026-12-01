@@ -60,6 +60,11 @@ nav{display:flex;gap:6px;align-items:center;justify-content:center;flex:1}nav a{
 .topbar .user-name{display:block;max-width:175px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
 .topbar .user button{flex:0 0 auto;padding:7px 9px}
 .topbar .user .recharge-button{background:var(--orange2);font-weight:900}
+.feature-grid .feature-card{display:block;min-width:0;padding:17px;background:var(--paper2);border:2px solid var(--ink);border-radius:17px;box-shadow:0 3px 0 var(--ink);color:var(--ink);transition:transform .15s,box-shadow .15s}
+.feature-grid .feature-card:hover{transform:translateY(-3px);box-shadow:0 6px 0 var(--ink)}
+.feature-grid .feature-card:focus-visible{outline:3px solid var(--lake);outline-offset:3px}
+.feature-grid .feature-card b{font-size:15px;font-weight:900}
+.feature-grid .feature-card p{color:var(--ink2);line-height:1.65;margin-bottom:0}
 @media(max-width:760px){
  .topbar .user.signed-in{grid-column:1/-1;grid-row:2;display:flex;gap:6px;width:100%;margin:0}
  .topbar .user-avatar{flex-basis:30px;width:30px;height:30px;font-size:14px}

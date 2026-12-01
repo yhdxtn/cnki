@@ -24,7 +24,7 @@
   <div class="project-meta"><span>◷　更新于 {{p.date}}</span><span>▱　文档数：{{p.docs}}</span></div>
  </article></section>
  <div class="section-head"><h2>✿ 常用工具</h2></div>
- <section class="feature-grid"><article v-for="f in features" :key="f.title"><b>{{f.icon}}　{{f.title}}</b><p>{{f.desc}}</p></article></section>
+ <section class="feature-grid"><router-link v-for="f in features" :key="f.title" :to="f.path" class="feature-card"><b>{{f.icon}}　{{f.title}}</b><p>{{f.desc}}</p></router-link></section>
 </div></template>
 <script setup lang="ts">
 import {ref,onMounted} from 'vue'
@@ -39,11 +39,11 @@ const entries=[
 const projects=ref<any[]>([])
 onMounted(async()=>{try{const me=await refreshAccount();if(!me.email)return;const reports=await request<Proposal[]>('proposals');projects.value=reports.slice(0,3).map(p=>({id:p.id,title:p.title,type:'开题报告',status:p.version?'已生成':p.purchased?'待生成':'待购买',progress:p.version?100:p.purchased?10:0,date:new Date(p.updated_at).toLocaleDateString('zh-CN'),docs:p.version?1:0}))}catch{/* Recent reports are optional; writing center displays account errors. */}})
 const features=[
- {icon:'✎',title:'模板写作',desc:'开题、论文和常用学术文档模板'},
- {icon:'📚',title:'文献整理',desc:'管理来源、分类与引用格式'},
- {icon:'▤',title:'PPT 制作',desc:'编辑每一页并导出标准 PPTX'},
- {icon:'W',title:'Word 导出',desc:'生成便于修改和提交的文档'},
- {icon:'▧',title:'资料整合',desc:'整理文献、数据和图表资料'},
- {icon:'⌘',title:'开放接入',desc:'连接文献管理和流程编排工具'}
+ {icon:'✎',title:'模板写作',desc:'上传 Word 模板，按要求生成开题报告',path:'/workspace?template=1'},
+ {icon:'📚',title:'文献整理',desc:'导入、管理和导出参考文献',path:'/library'},
+ {icon:'▤',title:'PPT 制作',desc:'编辑每一页并导出标准 PPTX',path:'/slides'},
+ {icon:'W',title:'Word 导出',desc:'粘贴或导入正文，生成可编辑 DOCX',path:'/tools/word'},
+ {icon:'▧',title:'资料整合',desc:'合并 Word、TXT 和 CSV 资料',path:'/tools/materials'},
+ {icon:'⌘',title:'开放接入',desc:'导出文献 JSON，供外部流程使用',path:'/tools/access'}
 ]
 </script>
