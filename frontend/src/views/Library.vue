@@ -2,7 +2,10 @@
  <div class="page library-page">
   <section class="page-banner"><div><span class="eyebrow">REFERENCE LIBRARY</span><h1>文献中心</h1><p>集中管理来源、校验元数据，并为写作项目生成规范引用。</p></div><div class="library-count"><b>{{filtered.length}}</b><span>条文献</span></div></section>
   <section class="library-workspace">
-   <div class="cnki-source-panel"><div><strong>从知网查找参考文献</strong><p>在知网官方页面检索并核对题名、作者、年份与来源；导出 RIS、BibTeX 或 CSV 后，用下方“导入 / 导出”加入文献中心。知网访问和全文下载取决于你的账号或机构权限。</p></div><a href="https://kns.cnki.net/kns8s/AdvSearch" target="_blank" rel="noopener noreferrer">打开知网高级检索 ↗</a></div>
+   <section class="library-guide" aria-labelledby="library-guide-title">
+    <div class="library-guide-head"><div><h2 id="library-guide-title">文献整理使用教程</h2><p>先查找并核对题录，再导入文献中心，最后选择引用格式。</p></div><div class="library-source-links"><a href="https://xueshu.baidu.com/" target="_blank" rel="noopener noreferrer">打开百度学术 ↗</a><a href="https://kns.cnki.net/kns8s/AdvSearch" target="_blank" rel="noopener noreferrer">打开知网高级检索 ↗</a></div></div>
+    <ol><li><b>查找文献</b><span>用题名、作者或关键词检索，核对原始记录中的作者、年份、来源和 DOI。</span></li><li><b>准备题录</b><span>来源网站提供 RIS、BibTeX 或 CSV 时下载题录文件；也可以手动添加。</span></li><li><b>导入并校对</b><span>点击下方“导入 / 导出”导入文件，逐条补全缺失字段。</span></li><li><b>生成引用</b><span>在右侧选择引用格式，选中文献后复制引用或导出。</span></li></ol>
+   </section>
    <div class="library-main panel">
     <div class="library-toolbar">
      <el-input v-model="keyword" clearable placeholder="搜索题名、作者、关键词、DOI" @keyup.enter="load" />
@@ -35,7 +38,19 @@
   <el-alert v-if="notice" :title="notice" type="success" show-icon closable @close="notice=''" class="library-notice"/>
  </div>
 </template>
-<style scoped>.cnki-source-panel{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 20px;background:#eaf4f6;border:2px solid var(--ink);border-radius:17px}.cnki-source-panel strong{font-size:17px}.cnki-source-panel p{margin:7px 0 0;line-height:1.65;color:var(--ink2);font-size:13px}.cnki-source-panel a{flex:none;padding:10px 14px;border:1.5px solid var(--ink);border-radius:10px;background:white;font-weight:900;color:var(--ink)}@media(max-width:760px){.cnki-source-panel{flex-direction:column;align-items:stretch}.cnki-source-panel a{text-align:center}}</style>
+<style scoped>
+.library-guide{grid-column:1/-1;padding:19px 21px;background:#eaf4f6;border:2px solid var(--ink);border-radius:17px}
+.library-guide-head{display:flex;align-items:start;justify-content:space-between;gap:18px}
+.library-guide h2{margin:0 0 5px;font-size:19px}.library-guide p{margin:0;color:var(--ink2);font-size:13px;line-height:1.6}
+.library-source-links{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.library-source-links a{display:inline-flex;align-items:center;min-height:38px;padding:7px 11px;border:1.5px solid var(--ink);border-radius:9px;background:#fff;color:var(--ink);font-weight:900;white-space:nowrap}
+.library-guide ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 0;padding:0;list-style:none;counter-reset:step}
+.library-guide li{min-width:0;padding:12px;background:#fff;border:1px solid var(--line2);border-radius:10px;counter-increment:step}
+.library-guide li b{display:block;margin-bottom:5px}.library-guide li b::before{content:counter(step) '. ';color:var(--lake)}
+.library-guide li span{display:block;color:var(--ink2);font-size:12px;line-height:1.6}
+@media(max-width:1100px){.library-guide ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.library-guide{padding:15px}.library-guide-head{flex-direction:column}.library-source-links{justify-content:flex-start}.library-guide ol{grid-template-columns:1fr}}
+</style>
 <script setup lang="ts">
 import {computed,onMounted,reactive,ref} from 'vue'
 import {ElMessage,ElMessageBox,ElAlert,ElButton,ElDialog,ElDropdown,ElDropdownItem,ElDropdownMenu,ElForm,ElFormItem,ElInput,ElInputNumber,ElOption,ElSelect,ElTable,ElTableColumn} from 'element-plus'
