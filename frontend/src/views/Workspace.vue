@@ -45,7 +45,7 @@
 <script setup lang="ts">
 import {computed,onMounted,onUnmounted,reactive,ref,watch} from 'vue'
 import {onBeforeRouteLeave,useRoute,useRouter} from 'vue-router'
-import {account,refreshAccount} from '../account'
+import {account,refreshAccount,walletBalance} from '../account'
 import {request,type Proposal} from '../commerce'
 import type {WordFormat} from '../exportReport'
 const route=useRoute(),router=useRouter()
@@ -92,7 +92,7 @@ async function analyzeTemplate(event:Event){
 function closeRecharge(){showRecharge.value=false;if(route.query.recharge==='1'){const query={...route.query};delete query.recharge;router.replace({path:'/workspace',query})}}
 watch(()=>route.query.recharge,value=>{if(value==='1'&&account.email)showRecharge.value=true})
 async function attempt(action:()=>Promise<void>){if(busy.value)return;busy.value=true;message.value='';try{await action()}catch(e){message.value=e instanceof Error?e.message:'操作失败，请重试'}finally{busy.value=false}}
-async function load(){[reports.value,wallet.value,catalog.value]=await Promise.all([request('proposals'),request('proposals/wallet'),request('payments/catalog')])}
+async function load(){[reports.value,wallet.value,catalog.value]=await Promise.all([request('proposals'),request('proposals/wallet'),request('payments/catalog')]);walletBalance.value=wallet.value.balance}
 let initializing=true
 function canLeave(){return (initializing||!busy.value)&&(!dirty.value||window.confirm('正文尚未保存，确定离开？'))}
 function newReport(){if(!canLeave())return;selected.value=null;draft.value='';selectedRange.value=null;chatMessages.value=[];brief.title='';brief.language='ZH';clearTemplate();router.replace({path:'/workspace'})}

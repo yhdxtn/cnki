@@ -27,9 +27,15 @@
         <router-link v-if="account.admin" to="/admin/integrations">开放能力</router-link>
         <router-link v-if="account.admin" to="/admin">管理后台</router-link>
       </nav>
-      <button class="topup-link" type="button" @click="openRecharge">积分充值</button>
-      <div class="user">
-        <template v-if="account.email"><span class="user-name" :title="account.email">{{account.email}}</span><button @click="logout">退出</button></template>
+      <button v-if="!account.email" class="topup-link" type="button" @click="openRecharge">积分充值</button>
+      <div class="user" :class="{'signed-in':account.email}">
+        <template v-if="account.email">
+          <span class="user-avatar" :title="account.email" aria-label="用户头像">{{account.email.charAt(0).toUpperCase()}}</span>
+          <span class="user-points" aria-label="当前积分">积分 <strong>{{walletBalance===null?'—':walletBalance}}</strong></span>
+          <span class="user-name" :title="account.email">{{account.email}}</span>
+          <button class="recharge-button" type="button" @click="openRecharge">充值</button>
+          <button type="button" @click="logout">退出</button>
+        </template>
         <template v-else><router-link to="/login">登录</router-link>　<router-link to="/register">注册</router-link></template>
       </div>
     </header>
@@ -60,14 +66,15 @@
 <script setup lang="ts">
 import {onMounted,ref,watch} from 'vue'
 import {useRoute,useRouter} from 'vue-router'
-import {account,refreshAccount} from './account'
+import {account,refreshAccount,refreshWallet,walletBalance} from './account'
 import {preloadWorkspaceRoutes,routeLoading} from './router'
 const router=useRouter(),route=useRoute()
 const mobileMenu=ref<HTMLDetailsElement|null>(null)
 const closeMobileMenu=()=>{mobileMenu.value?.removeAttribute('open')}
 watch(()=>route.fullPath,closeMobileMenu)
 onMounted(()=>{refreshAccount().catch(()=>{});setTimeout(preloadWorkspaceRoutes,800)})
-async function logout(){const r=await fetch('/account/logout',{method:'POST'});if(r.ok){Object.assign(account,{email:null,admin:false});await router.replace('/')}}
+watch(()=>account.email,()=>{walletBalance.value=null;refreshWallet().catch(()=>{})})
+async function logout(){const r=await fetch('/account/logout',{method:'POST'});if(r.ok){Object.assign(account,{email:null,admin:false});walletBalance.value=null;await router.replace('/')}}
 function openRecharge(){router.push(account.email?'/workspace?recharge=1':{path:'/login',query:{next:'/workspace?recharge=1'}})}
 const active=(p:string)=>route.path===p||(p==='/workspace'&&route.path==='/thesis')?'selected':''
 </script>
