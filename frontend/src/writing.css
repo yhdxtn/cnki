@@ -10,3 +10,19 @@
 .template-feedback span{color:var(--wp-muted)}
 .template-feedback pre{max-height:200px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:white;padding:12px}
 .template-feedback button{justify-self:start}
+.revision-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.revision-heading h3{margin:0 0 4px}
+.revision-heading button{font-size:13px}
+.selection-preview{padding:14px 16px;border:1px solid #a8c8cf;border-radius:9px;background:#fff}
+.selection-preview b{color:var(--wp-accent);font-size:13px}
+.selection-preview p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:100px;overflow:auto}
+.revision-box .selection-hint{padding:12px 14px;background:#fff;border:1px dashed var(--wp-line);border-radius:8px;line-height:1.7}
+.revision-chat{display:grid;gap:12px;max-height:460px;overflow:auto;padding:4px}
+.chat-bubble{max-width:88%;padding:13px 16px;border-radius:12px;background:#fff;border:1px solid var(--wp-line);overflow-wrap:anywhere}
+.chat-bubble.user{justify-self:end;background:#e3f1ee;border-color:#a8cbc2}
+.chat-bubble.assistant{justify-self:start}
+.chat-bubble b{display:block;font-size:12px;margin-bottom:6px;color:var(--wp-accent)}
+.chat-bubble p{margin:0;white-space:pre-wrap;line-height:1.8;max-height:250px;overflow:auto}
+.chat-bubble small{display:block;margin-top:6px}
+.revision-prompt{font-size:13px}
+@media(max-width:700px){.revision-heading button{width:100%}.chat-bubble{max-width:96%}.revision-box .form-bottom button{width:100%}}

@@ -17,6 +17,8 @@ public class ProposalController {
     public record Write(@Pattern(regexp="GENERATE|REVISE|SAVE") @NotNull String operation,
         @NotNull @Size(max=4000) String instructions,@NotNull @Size(max=100000) String content,
         @Min(0) int version,@NotNull UUID requestId) {}
+    public record SelectionRevision(@NotBlank @Size(max=4000) String instructions,
+        @Min(0) int start,@Min(1) int end,@Min(1) int version,@NotNull UUID requestId) {}
     public record Grant(@Pattern(regexp="[0-9]{1,19}") @NotNull String owner,@Min(1) @Max(100000) int points,
         @NotBlank @Size(max=300) String reason,@NotNull UUID requestId) {}
     @GetMapping public Object list(@RequestHeader("X-Cnki-Owner") String owner) { return service.list(owner); }
@@ -31,6 +33,10 @@ public class ProposalController {
     @PostMapping("/{id}/write") public Object write(@RequestHeader("X-Cnki-Owner") String owner,@PathVariable UUID id,@Valid @RequestBody Write w) {
         if("REVISE".equals(w.operation())&&w.instructions().isBlank())throw ProposalService.error(org.springframework.http.HttpStatus.BAD_REQUEST,"请填写修改要求");
         return service.write(owner,id.toString(),w.operation(),w.instructions(),w.content(),w.version(),w.requestId().toString());
+    }
+    @PostMapping("/{id}/revise-selection") public Object reviseSelection(@RequestHeader("X-Cnki-Owner") String owner,
+        @PathVariable UUID id,@Valid @RequestBody SelectionRevision r) {
+        return service.reviseSelection(owner,id.toString(),r.instructions().strip(),r.start(),r.end(),r.version(),r.requestId().toString());
     }
     @GetMapping("/wallet") public Object wallet(@RequestHeader("X-Cnki-Owner") String owner) { return service.wallet(owner); }
     @PostMapping("/credits/grant") public Object grant(@RequestHeader("X-Cnki-Owner") String owner,@Valid @RequestBody Grant g) {

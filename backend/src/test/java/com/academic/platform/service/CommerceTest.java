@@ -94,6 +94,38 @@ class CommerceTest {
         assertThrows(IllegalStateException.class,()->service.write("12",id,"REVISE","完善方法","",1,uuid()));
         assertEquals(10,balance());assertEquals(1,service.history("12",id).size());
     }
+    @Test void selectionRevisionUsesLengthTiersAndKeepsSurroundingText(){
+        assertEquals(10,ProposalService.revisionPoints(1000));
+        assertEquals(10,ProposalService.revisionPoints(2000));
+        assertEquals(30,ProposalService.revisionPoints(2001));
+        assertEquals(30,ProposalService.revisionPoints(3000));
+        assertEquals(50,ProposalService.revisionPoints(3001));
+        String id=proposal();buy(id);service.write("12",id,"GENERATE","","",0,uuid());
+        String original="前"+"甲".repeat(2001)+"后";
+        service.write("12",id,"SAVE","",original,1,uuid());
+        service.grant("admin","12",50,"测试",uuid());
+        when(model.generate(anyString(),eq("选中片段修改"),anyString(),anyInt())).thenReturn("**更具体的段落**");
+        String requestId=uuid();
+        service.reviseSelection("12",id,"细化论证",1,2002,2,requestId);
+        service.reviseSelection("12",id,"细化论证",1,2002,2,requestId);
+        assertEquals("前更具体的段落后",service.get("12",id).get("content"));
+        assertEquals(20,balance());
+        assertEquals(3,service.history("12",id).size());
+        assertThrows(ResponseStatusException.class,()->service.reviseSelection("12",id,"再次修改",1,2,2,uuid()));
+    }
+    @Test void failedSelectionRevisionReturnsCredits(){
+        String id=proposal();buy(id);service.write("12",id,"GENERATE","","",0,uuid());
+        service.grant("admin","12",10,"测试",uuid());
+        when(model.generate(anyString(),eq("选中片段修改"),anyString(),anyInt())).thenThrow(new IllegalStateException("model down"));
+        String original=(String)service.get("12",id).get("content");
+        assertThrows(IllegalStateException.class,()->service.reviseSelection("12",id,"重写",0,2,1,uuid()));
+        assertEquals(10,balance());
+        assertEquals(original,service.get("12",id).get("content"));
+    }
+    @Test void generatedMarkdownIsConvertedToEditablePlainText(){
+        assertEquals("一、背景\n研究意义\n第一阶段　检索资料",ProposalService.normalizeModelText(
+            "## 一、背景\n**研究意义**\n| 阶段 | 计划工作 |\n|---|---|\n| 第一阶段 | 检索资料 |"));
+    }
     @Test void manualSaveIsFreeAndStaleSaveRejected(){
         String id=proposal();buy(id);service.write("12",id,"GENERATE","","",0,uuid());
         service.write("12",id,"SAVE","","自己修改的内容",1,uuid());assertEquals(0,balance());
