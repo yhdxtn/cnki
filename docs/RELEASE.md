@@ -6,6 +6,8 @@
 
 全新安装使用空数据库，先启动 Java 完成 Flyway，再执行 `accounts/schema.sql`。生产使用独立的数据库及 SMTP 配置、模型密钥和支付密钥。配置键见 [环境变量示例](../backend/.env.example)。
 
+JDBC 使用 `connectionTimeZone=%2B08:00&forceConnectionTimeZoneToSession=true`，让驱动与 MySQL 连接采用同一时区。升级时用这两项替换旧的 `serverTimezone` 参数，保留同一地址、库名和其他参数。队列租约以 MySQL 连接的数据库时间为准。
+
 ## 发布
 
 用 Java 21 执行 `mvn package`，用 Node 22.12 以上版本在前端执行 `npm ci`、`npm run test:library` 和 `npm run build`。生产前端以同域 `/api` 调用。将准备好的发布目录上传到 `/opt/cnki-academic/` 下独立目录。发布目录由 root 持有，权限为 0700。以 root 执行 `python3 release.py publish /opt/cnki-academic/<发布目录>`。
