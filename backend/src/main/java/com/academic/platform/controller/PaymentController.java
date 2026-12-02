@@ -17,8 +17,9 @@ public class PaymentController {
     public record Purchase(@NotNull UUID proposalId,@NotNull @Pattern(regexp="alipay|wxpay") String type) {}
     public record Recharge(@Min(10) @Max(1000) int yuan,@NotNull @Pattern(regexp="alipay|wxpay") String type,@NotNull UUID requestId) {}
     @GetMapping("/catalog") public Object catalog() {
-        return Map.of("priceFen",ProposalService.PRICE_FEN,"revisionPoints",10,
-            "revisionBaseCharacters",2000,"revisionBasePoints",10,"revisionStepCharacters",1000,"revisionStepPoints",20,
+        return Map.of("priceFen",ProposalService.PRICE_FEN,"revisionPoints",ProposalWritingJobs.BASE_POINTS,
+            "revisionBaseCharacters",ProposalWritingJobs.BASE_CHARACTERS,"revisionBasePoints",ProposalWritingJobs.BASE_POINTS,
+            "revisionStepCharacters",ProposalWritingJobs.STEP_CHARACTERS,"revisionStepPoints",ProposalWritingJobs.STEP_POINTS,
             "pointsPerYuan",10,"minimumYuan",10,"enabled",gateway.configured(),"channels",gateway.channels());
     }
     @GetMapping("/orders") public Object orders(@RequestHeader("X-Cnki-Owner") String owner) { return service.orders(owner); }
@@ -42,6 +43,8 @@ public class PaymentController {
         var data=gateway.query(id.toString());
         if(data!=null&&data.path("code").asInt()==1&&data.path("status").asInt()==1) {
             if(!id.toString().equals(data.path("out_trade_no").asText()))throw ProposalService.error(HttpStatus.BAD_GATEWAY,"支付平台返回订单不匹配");
+            if(!data.path("pid").isMissingNode()&&!gateway.matchesMerchant(data.path("pid").asText()))
+                throw ProposalService.error(HttpStatus.BAD_GATEWAY,"支付平台返回商户不匹配");
             String trade=data.path("trade_no").asText();
             if(trade.isBlank()||trade.length()>100)throw ProposalService.error(HttpStatus.BAD_GATEWAY,"无效支付交易号");
             service.acceptPayment(id.toString(),trade,EpayGateway.fen(data.path("money").asText()),data.path("type").asText());

@@ -15,7 +15,7 @@ public final class DocxReader {
  private DocxReader(){}
  public static Result read(InputStream source) throws Exception {
   byte[] document=null;int images=0,entries=0;
-  try(var zip=new ZipInputStream(source)){
+  try(var zip=new ZipInputStream(new ByteArrayInputStream(WordTemplateParser.boundedPackage(source)))){
    ZipEntry e;while((e=zip.getNextEntry())!=null){if(++entries>3000)throw new IOException("Too many DOCX entries");String n=e.getName();
     if(n.startsWith("word/media/")&&!e.isDirectory())images++;
     if(n.equals("word/document.xml")){var out=new ByteArrayOutputStream();byte[] buf=new byte[8192];int count,total=0;while((count=zip.read(buf))!=-1){total+=count;if(total>15_000_000)throw new IOException("DOCX text too large");out.write(buf,0,count);}document=out.toByteArray();}

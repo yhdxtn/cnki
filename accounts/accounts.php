@@ -15,12 +15,17 @@ $path = $_SERVER['CNKI_ACTION'] ?? '';
 $id = $_SESSION['id'] ?? null;
 $admin = $id === 'admin';
 if ($path === 'guard' || $path === 'admin') {
+    session_write_close();
     if (!$id) reply(401);
     if ($path === 'admin' && !$admin) reply(403);
     header('X-Cnki-Owner: '.$id);
     reply(200);
 }
-if ($path === 'me') reply(200, ['email'=>$_SESSION['email'] ?? null,'admin'=>$admin]);
+if ($path === 'me') {
+    $email = $_SESSION['email'] ?? null;
+    session_write_close();
+    reply(200, ['email'=>$email,'admin'=>$admin]);
+}
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') reply(405);
 if (($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://cnki.help') reply(403);
 if ($path === 'logout') {
@@ -52,7 +57,8 @@ if ($path === 'register' || $path === 'code') {
         $email=$name;
         $stmt=$db->prepare('SELECT id,password_hash FROM cnki_site_users WHERE email=?');
         $stmt->execute([$email]);$row=$stmt->fetch(PDO::FETCH_ASSOC);
-        if (!password_verify($pass,$row['password_hash'] ?? '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.')) reply(401,['message'=>'账号或密码错误']);
+        $validPassword=password_verify($pass,$row['password_hash'] ?? '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.');
+        if (!$row || !$validPassword) reply(401,['message'=>'账号或密码错误']);
         $id=(string)$row['id'];
     }
 } else reply(404);

@@ -34,6 +34,7 @@ public class EpayGateway {
         this.client=RestClient.builder().baseUrl(this.base).requestFactory(factory).build();
     }
     public boolean configured() { return enabled&&!pid.isBlank()&&!key.isBlank()&&!channels.isEmpty(); }
+    public boolean matchesMerchant(String merchant) { return pid.equals(merchant); }
     public List<String> channels() { return channels; }
     public void requireChannel(String type) {
         requireConfigured();
@@ -60,7 +61,7 @@ public class EpayGateway {
         return Map.of("order",order,"action",base+"/submit.php","fields",fields);
     }
     public boolean verify(Map<String,String> params) {
-        if(!configured()||!pid.equals(params.get("pid"))||!"MD5".equals(params.get("sign_type")))return false;
+        if(!configured()||!matchesMerchant(params.get("pid"))||!"MD5".equals(params.get("sign_type")))return false;
         String supplied=params.getOrDefault("sign","");
         return supplied.matches("[0-9a-f]{32}")&&MessageDigest.isEqual(sign(params,key).getBytes(StandardCharsets.US_ASCII),supplied.getBytes(StandardCharsets.US_ASCII));
     }

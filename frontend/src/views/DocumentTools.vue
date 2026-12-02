@@ -5,6 +5,8 @@
       <p>{{materialsMode?'按顺序整理 Word、TXT、Markdown 和 CSV 资料，编辑后导出一份文档。':'粘贴正文或导入 Word 文件，检查内容和格式后导出可编辑 DOCX。'}}</p>
     </header>
 
+    <MaterialBundlePicker v-if="materialsMode" :content="bundleContent" :disabled="busy" @replace="restoreBundle" @append="sources.push(...$event)" />
+
     <div class="document-tools-grid">
       <section class="document-tools-panel">
         <label class="document-tools-label" for="document-title">文档标题</label>
@@ -14,26 +16,38 @@
         <p class="tool-hint">DOCX 最大 8 MB，TXT、Markdown 和 CSV 最大 2 MB。Word 解析需登录。</p>
         <p v-if="message" class="tool-message" role="status">{{message}}</p>
         <p v-if="error" class="tool-error" role="alert">{{error}} <router-link v-if="!account.email" :to="{path:'/login',query:{next:route.path}}">登录 / 注册</router-link></p>
+        <ul v-if="failedFiles.length" class="tool-error" role="alert"><li v-for="failure in failedFiles" :key="failure.id">
+          {{failure.file.name}} · {{failure.message}} <button type="button" :disabled="busy" @click="retryFile(failure)">重试文件</button>
+        </li></ul>
 
         <template v-if="materialsMode">
           <div v-for="(source,index) in sources" :key="source.id" class="material-source">
             <div class="material-source-heading"><strong>{{source.name}}</strong><div><button type="button" :disabled="index===0" @click="move(index,-1)">上移</button><button type="button" :disabled="index===sources.length-1" @click="move(index,1)">下移</button><button type="button" @click="sources.splice(index,1)">移除</button></div></div>
-            <textarea v-model="source.text" :aria-label="source.name+'内容'" rows="6"></textarea>
+            <textarea v-model="source.text" :aria-label="source.name+'内容'" rows="6" maxlength="50000"></textarea>
           </div>
           <label class="document-tools-label" for="document-content">补充说明</label>
         </template>
         <label v-else class="document-tools-label" for="document-content">文档正文</label>
-        <textarea id="document-content" v-model="draft" rows="16" :placeholder="materialsMode?'补充研究背景、数据说明或资料间的关系。':'粘贴要导出的正文，可以继续手动修改。'"></textarea>
+        <textarea id="document-content" v-model="draft" rows="16" :maxlength="materialsMode?12000:undefined" :placeholder="materialsMode?'补充研究背景、数据说明或资料间的关系。':'粘贴要导出的正文，可以继续手动修改。'"></textarea>
       </section>
 
       <aside class="document-tools-panel document-tools-output">
         <h2>导出设置</h2>
-        <label class="document-tools-label" for="word-font">正文字体</label>
-        <select id="word-font" v-model="format.font"><option>宋体</option><option>仿宋</option><option>Times New Roman</option></select>
+        <label class="document-tools-label" for="word-font">中文字体</label>
+        <select id="word-font" v-model="format.font"><option>宋体</option><option>仿宋</option><option>黑体</option></select>
+        <label class="document-tools-label" for="word-font-latin">英文字体</label>
+        <select id="word-font-latin" v-model="format.latinFont"><option>Times New Roman</option><option>Arial</option><option>Calibri</option></select>
         <label class="document-tools-label" for="word-size">字号</label>
-        <select id="word-size" v-model.number="format.fontSize"><option :value="10.5">小四 · 10.5 pt</option><option :value="12">12 pt</option><option :value="14">四号 · 14 pt</option></select>
+        <select id="word-size" v-model.number="format.fontSize"><option :value="10.5">五号 · 10.5 pt</option><option :value="12">小四 · 12 pt</option><option :value="14">四号 · 14 pt</option></select>
         <label class="document-tools-label" for="word-spacing">行距</label>
         <select id="word-spacing" v-model.number="format.lineSpacing"><option :value="1.5">1.5 倍</option><option :value="2">2 倍</option></select>
+        <details><summary>页面排版</summary>
+          <label class="document-tools-label" for="word-indent">首行缩进（毫米）</label>
+          <input id="word-indent" type="number" min="0" max="25" step="0.5" v-model.number="format.firstLineIndentMm">
+          <label class="document-tools-label" for="word-margin">四边页边距（毫米）</label>
+          <input id="word-margin" type="number" min="10" max="50" step="0.5" v-model.number="margin">
+          <label class="document-tools-label"><input type="checkbox" v-model="format.tableOfContents"> 插入可更新的目录</label>
+        </details>
         <p class="tool-hint">共 {{content.replace(/\s/g,'').length}} 字{{materialsMode?' · '+sources.length+' 份资料':''}}</p>
         <button class="tool-primary" type="button" :disabled="busy||!content.trim()" @click="downloadWord">{{busy?'正在导出…':'导出可编辑 Word'}}</button>
         <button type="button" :disabled="!content.trim()" @click="downloadText">下载 TXT</button>
@@ -48,50 +62,84 @@
 import {computed,reactive,ref} from 'vue'
 import {useRoute} from 'vue-router'
 import {account} from '../account'
+import MaterialBundlePicker from './MaterialBundlePicker.vue'
+import type {BundleContent,BundleSource} from '../materialBundles'
 import type {WordFormat} from '../exportReport'
 
-type Source={id:string;name:string;text:string}
+type FailedFile={id:string;file:File;message:string}
 const route=useRoute()
 const materialsMode=computed(()=>route.path.endsWith('/materials'))
-const title=ref(''),draft=ref(''),sources=reactive<Source[]>([])
+const title=ref(''),draft=ref(''),sources=reactive<BundleSource[]>([])
+const failedFiles=ref<FailedFile[]>([])
 const busy=ref(false),message=ref(''),error=ref('')
-const format=reactive<WordFormat>({font:'宋体',fontSize:12,lineSpacing:1.5})
+const format=reactive<WordFormat>({font:'宋体',latinFont:'Times New Roman',fontSize:12,lineSpacing:1.5,firstLineIndentMm:0,tableOfContents:false})
+const margin=ref(25.4)
+const bundleContent=computed<BundleContent>(()=>({title:title.value,draft:draft.value,sources}))
 const content=computed(()=>materialsMode.value
   ? [...sources.map((source,index)=>`${index+1}. ${source.name}\n\n${source.text.trim()}`),draft.value.trim()].filter(Boolean).join('\n\n')
   : draft.value)
 
+function restoreBundle(content:BundleContent){
+  title.value=content.title
+  draft.value=content.draft
+  sources.splice(0,sources.length,...content.sources)
+  failedFiles.value=[]
+}
+
+async function readFile(file:File){
+  const extension=file.name.split('.').pop()?.toLowerCase()
+  if(!['docx','txt','md','csv'].includes(extension||''))throw new Error('文件格式不支持')
+  if(file.name.length>255)throw new Error('文件名称不可超过 255 个字符')
+  if(file.size>(extension==='docx'?8:2)*1024*1024)throw new Error('文件超过大小限制')
+  if(materialsMode.value&&sources.length>=12)throw new Error('一次最多整合 12 份资料')
+  let text:string
+  if(extension==='docx'){
+    if(!account.email)throw new Error('导入 Word 文件前请先登录。')
+    const form=new FormData();form.append('file',file)
+    const response=await fetch('/api/templates/analyze',{method:'POST',credentials:'same-origin',body:form})
+    const data=await response.json().catch(()=>({}))
+    if(!response.ok)throw new Error(data.message||'Word 解析失败')
+    text=data.extractedText||''
+  }else{
+    try{text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())}
+    catch{throw new Error('无法读取文件，请另存为 UTF-8 编码。')}
+  }
+  if(!text.trim()||text.includes('\0'))throw new Error('没有可读取的文字')
+  if(materialsMode.value){
+    if(text.length>50000)throw new Error('资料正文超过 50,000 字符，请拆分后重新导入')
+    sources.push({id:crypto.randomUUID(),name:file.name,text})
+  }else{
+    if(draft.value.trim()&&!window.confirm('导入内容将替换当前正文，是否继续？'))return
+    draft.value=text
+    if(!title.value)title.value=file.name.replace(/\.[^.]+$/,'').slice(0,160)
+  }
+  message.value=`已读取 ${file.name}，请核对导入内容。`
+}
+
 async function addFiles(event:Event){
   const input=event.target as HTMLInputElement
   const files=Array.from(input.files||[])
-  if(!files.length)return
+  input.value=''
+  if(!files.length||busy.value)return
   busy.value=true;message.value='';error.value=''
   try{
     for(const file of files){
-      const extension=file.name.split('.').pop()?.toLowerCase()
-      if(!['docx','txt','md','csv'].includes(extension||''))throw new Error(`${file.name}：文件格式不支持`)
-      if(file.size>(extension==='docx'?8:2)*1024*1024)throw new Error(`${file.name}：文件超过大小限制`)
-      let text:string
-      if(extension==='docx'){
-        if(!account.email)throw new Error('导入 Word 文件前请先登录。')
-        const form=new FormData();form.append('file',file)
-        const response=await fetch('/api/templates/analyze',{method:'POST',credentials:'same-origin',body:form})
-        const data=await response.json().catch(()=>({}))
-        if(!response.ok)throw new Error(data.message||`${file.name} 解析失败`)
-        text=data.extractedText||''
-      }else text=await file.text()
-      if(!text.trim())throw new Error(`${file.name}：没有可读取的文字`)
-      if(materialsMode.value){
-        if(sources.length>=12)throw new Error('一次最多整合 12 份资料')
-        sources.push({id:crypto.randomUUID(),name:file.name,text})
-      }else{
-        if(draft.value.trim()&&!window.confirm('导入内容将替换当前正文，是否继续？'))continue
-        draft.value=text
-        if(!title.value)title.value=file.name.replace(/\.[^.]+$/,'')
+      try{await readFile(file)}
+      catch(cause){
+        const detail=cause instanceof Error?cause.message:'读取资料失败'
+        if(materialsMode.value)failedFiles.value.push({id:crypto.randomUUID(),file,message:detail})
+        else error.value=`${file.name} · ${detail}`
       }
-      message.value=`已读取 ${file.name}，请核对内容后导出。`
     }
-  }catch(cause){error.value=cause instanceof Error?cause.message:'读取资料失败'}
-  finally{busy.value=false;input.value=''}
+  }finally{busy.value=false}
+}
+
+async function retryFile(failure:FailedFile){
+  if(busy.value)return
+  busy.value=true
+  try{await readFile(failure.file);failedFiles.value=failedFiles.value.filter(item=>item.id!==failure.id)}
+  catch(cause){failure.message=cause instanceof Error?cause.message:'读取资料失败'}
+  finally{busy.value=false}
 }
 
 function move(index:number,direction:number){
@@ -103,7 +151,12 @@ function move(index:number,direction:number){
 
 async function downloadWord(){
   busy.value=true;error.value='';message.value=''
-  try{const {exportDocx}=await import('../exportReport');await exportDocx(title.value||'学术文档',content.value,format);message.value='Word 文档已生成。'}
+  try{
+    const {exportDocx}=await import('../exportReport')
+    const edge=Math.min(50,Math.max(10,Number(margin.value)||25.4))
+    await exportDocx(title.value||'学术文档',content.value,{...format,marginTop:edge,marginRight:edge,marginBottom:edge,marginLeft:edge})
+    message.value='Word 文档已生成。'
+  }
   catch(cause){error.value=cause instanceof Error?cause.message:'导出失败'}
   finally{busy.value=false}
 }

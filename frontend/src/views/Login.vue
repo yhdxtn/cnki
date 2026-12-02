@@ -18,7 +18,7 @@
       <p v-if="message" role="alert">{{message}}</p>
       <button class="primary" :disabled="busy || sending">{{busy ? '正在提交…' : registering ? '验证并完成注册' : '登录'}}</button>
     </form>
-    <router-link v-if="!adminMode" :to="registering ? '/login' : '/register'">{{ registering ? '已有账号，去登录' : '注册网站账号' }}</router-link>
+    <router-link v-if="!adminMode" :to="{path:registering?'/login':'/register',query:route.query}">{{ registering ? '已有账号，去登录' : '注册网站账号' }}</router-link>
   </section>
 </template>
 <script setup lang="ts">
@@ -27,7 +27,13 @@ import {useRouter,useRoute} from 'vue-router'
 import {account} from '../account'
 const router=useRouter(),route=useRoute()
 const registering=computed(()=>route.path==='/register')
-const adminMode=computed(()=>route.query.next==='/admin')
+const returnTo=computed(()=>{
+ const value=route.query.next
+ if(typeof value!=='string'||!value.startsWith('/')||value.startsWith('//')||value.includes('\\'))return '/'
+ const target=router.resolve(value)
+ return ['/workspace','/create','/thesis','/polish','/slides','/library','/tools/word','/tools/materials','/tools/access','/admin','/admin/integrations'].includes(target.path)?target.fullPath:'/'
+})
+const adminMode=computed(()=>returnTo.value.startsWith('/admin'))
 const name=ref(''),password=ref(''),code=ref('')
 const sent=ref(''),message=ref(''),busy=ref(false),sending=ref(false),countdown=ref(0)
 let timer:ReturnType<typeof setInterval>|undefined
@@ -60,8 +66,8 @@ async function submit(){
   const data=await request(registering.value?'register':'login')
   Object.assign(account,data)
   if(adminMode.value&&!account.admin){message.value='此账号没有管理员权限';return}
-  const next=typeof route.query.next==='string'&&['/workspace','/workspace?recharge=1','/workspace?template=1','/create','/thesis','/polish','/tools/word','/tools/materials','/tools/access'].includes(route.query.next)?route.query.next:'/'
-  await router.replace(adminMode.value||account.admin&&next==='/'?'/admin':next)
+  const next=returnTo.value
+  await router.replace(account.admin&&next==='/'?'/admin':next)
  }catch(e){message.value=e instanceof Error?e.message:'连接失败'}finally{busy.value=false}
 }
 </script>

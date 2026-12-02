@@ -27,8 +27,8 @@
  <section class="feature-grid"><router-link v-for="f in features" :key="f.title" :to="f.path" class="feature-card"><b>{{f.icon}}　{{f.title}}</b><p>{{f.desc}}</p></router-link></section>
 </div></template>
 <script setup lang="ts">
-import {ref,onMounted} from 'vue'
-import {refreshAccount} from '../account'
+import {ref,watch} from 'vue'
+import {account} from '../account'
 import {request,type Proposal} from '../commerce'
 const entries=[
  {title:'开题报告',desc:'¥19.90 / 篇 · 专业结构 · 云端保存与版本管理',icon:'✎',color:'blue',path:'/workspace'},
@@ -37,7 +37,16 @@ const entries=[
  {title:'答辩演示',desc:'制作可编辑、可下载的答辩 PPT',icon:'▤',color:'orange',path:'/slides'}
 ]
 const projects=ref<any[]>([])
-onMounted(async()=>{try{const me=await refreshAccount();if(!me.email)return;const reports=await request<Proposal[]>('proposals');projects.value=reports.slice(0,3).map(p=>({id:p.id,title:p.title,type:'开题报告',status:p.version?'已生成':p.purchased?'待生成':'待购买',progress:p.version?100:p.purchased?10:0,date:new Date(p.updated_at).toLocaleDateString('zh-CN'),docs:p.version?1:0}))}catch{/* Recent reports are optional; writing center displays account errors. */}})
+watch(()=>account.email,async email=>{
+ projects.value=[]
+ if(!email)return
+ try{
+  const reports=await request<Proposal[]>('proposals')
+  if(account.email!==email)return
+  projects.value=reports.slice(0,3).map(p=>({id:p.id,title:p.title,type:'开题报告',status:p.version?'已生成':p.purchased?'待生成':'待购买',
+   progress:p.version?100:p.purchased?10:0,date:new Date(p.updated_at).toLocaleDateString('zh-CN'),docs:p.version?1:0}))
+ }catch{/* Recent reports are optional; writing center displays account errors. */}
+},{immediate:true})
 const features=[
  {icon:'✎',title:'模板写作',desc:'上传 Word 模板，按要求生成开题报告',path:'/workspace?template=1'},
  {icon:'📚',title:'文献整理',desc:'导入、管理和导出参考文献',path:'/library'},

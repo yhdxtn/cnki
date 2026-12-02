@@ -13,7 +13,8 @@ public class ProposalController {
     public ProposalController(ProposalService service) { this.service=service; }
     public record Brief(@NotBlank @Size(max=300) String title,@Pattern(regexp="ZH|EN") String language,@Size(max=120) String discipline,
         @Size(max=40) String degree,@Min(1500) @Max(8000) Integer targetWords,
-        @Size(max=8000) String brief,@Size(max=12000) String sources) {}
+        @Size(max=8000) String brief,@Size(max=12000) String sources,
+        @Size(max=8000) String templateRequirements, UUID requestId) {}
     public record Write(@Pattern(regexp="GENERATE|REVISE|SAVE") @NotNull String operation,
         @NotNull @Size(max=4000) String instructions,@NotNull @Size(max=100000) String content,
         @Min(0) int version,@NotNull UUID requestId) {}
@@ -25,7 +26,7 @@ public class ProposalController {
     @PostMapping public Object create(@RequestHeader("X-Cnki-Owner") String owner,@Valid @RequestBody Brief b) {
         return service.create(owner,b.title().strip(),b.language()==null?"ZH":b.language(),defaultText(b.discipline(),"未指定学科"),defaultText(b.degree(),"本科"),
             b.targetWords()==null?3000:b.targetWords(),defaultText(b.brief(),"仅提供论文题目；按通用开题报告结构拟稿，学校要求待补充。"),
-            b.sources()==null?"":b.sources());
+            b.sources()==null?"":b.sources(), b.templateRequirements(), b.requestId());
     }
     private static String defaultText(String value,String fallback){return value==null||value.isBlank()?fallback:value.strip();}
     @GetMapping("/{id}") public Object get(@RequestHeader("X-Cnki-Owner") String owner,@PathVariable UUID id) { return service.get(owner,id.toString()); }

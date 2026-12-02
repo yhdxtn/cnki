@@ -34,7 +34,7 @@ public class SlidesController {
     @PostMapping(value="/extract-docx", consumes="multipart/form-data")
     public Map<String,Object> extract(@RequestHeader("X-Cnki-Owner") String owner,
                                       @RequestPart("file") MultipartFile file) throws IOException {
-        if(file.isEmpty() || file.getSize()>30L*1024*1024) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"文件为空或超过30MB");
+        if(file.isEmpty() || file.getSize()>8L*1024*1024) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"文件为空或超过 8 MB");
         String name=Objects.toString(file.getOriginalFilename(),"paper.docx");
         String lowerName=name.toLowerCase(Locale.ROOT);
         if(!lowerName.endsWith(".docx")) throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,"请将文件另存为 DOCX 后上传");
@@ -60,14 +60,20 @@ public class SlidesController {
         };
         String detail=Objects.toString(r.detailMode(), "STANDARD");
         int maxTokens=switch(detail){case "FAST" -> 4500; case "DEEP" -> 10500; default -> 7000;};
+        String outline=switch(r.task()) {
+            case "PROPOSAL" -> "封面、研究背景与问题、相关研究与缺口、研究目标、材料与方法、研究计划、预期产出、参考文献。将未开展的方法与分析写作未来计划，不能写成已完成结果。";
+            case "PAPER_TALK" -> "封面、研究问题、文献与研究设计、结果与解释、局限、结论及参考文献。";
+            default -> "封面、研究背景、问题与目标、文献综述、研究设计、真实结果、讨论与局限、结论和参考文献。";
+        };
         String prompt="请严格根据下列原始论文材料，生成可用于学术答辩的结构化演示内容。任务类型："+mode+"。\n"
             +"演讲时长："+r.minutes()+"分钟；目标页数："+r.slideCount()+"页；输出语言："+Objects.toString(r.language(),"中文")+"。\n"
             +"生成档位："+(detail.equals("FAST")?"快速初稿，优先结构完整和重点准确，控制每页要点简短":"DEEP".equals(detail)?"深度版，充分组织论证、图表建议和答辩逻辑":"标准版，兼顾速度与内容质量")+"。\n"
             +"额外要求："+Objects.toString(r.requirements(),"无")+"。\n"
-            +"必须先提取研究背景、研究问题、研究目标、理论/文献基础、研究对象、方法、数据来源、结果、讨论、结论、局限与创新。"
+            +"根据任务类型采用以下结构："+outline+"\n"
             +"只能陈述源文档支持的事实。原文没有的数据、样本量、统计值、实验结果、文献和创新点必须标记为【待补充/原文未提供】，不得编造。"
             +"PPT内容精炼，每页一个核心观点，避免整段堆字。为每页提供 speakerNotes（口头讲解稿），但不要在本步骤生成完整 speech；完整演讲稿由独立步骤生成，以缩短首轮等待时间。"
-            +"每页最多 3-5 个要点，标题必须表达结论而不是泛泛主题；尽量提供可视化类型建议（流程图、时间轴、对比表、数据图），不可伪造原文未提供的数据。"
+            +"正文页最多 5 个短要点，每条尽量控制在约 35 个汉字或 14 个英文词以内。标题根据证据写明论点，证据不足时使用具体主题。"
+            +"可提出图表建议，并标明需要核对的原始数据出处。概念插图标记为示意，不得作为档案、实物照片或研究结果。"
             +"返回严格 JSON，不要 Markdown 代码围栏，格式：{\"title\":\"...\",\"summary\":\"...\",\"slides\":[{\"kind\":\"cover|content|chart|method|result|conclusion\",\"title\":\"...\",\"subtitle\":\"...\",\"bullets\":[\"...\"],\"speakerNotes\":\"...\",\"visualSuggestion\":\"...\"}],\"speech\":\"\",\"qaQuestions\":[{\"question\":\"...\",\"answerPoints\":[\"...\"]}],\"missingEvidence\":[\"...\"]}."
             +"\n\n原始材料：\n"+r.sourceText();
         String raw=model.generate(r.title(),mode,prompt,maxTokens);
@@ -77,7 +83,7 @@ public class SlidesController {
     @PostMapping("/generate-speech")
     public Map<String,Object> generateSpeech(@RequestHeader("X-Cnki-Owner") String owner,
                                                @Valid @RequestBody SpeechRequest r) {
-        String prompt="请基于论文原文和已确认的PPT提纲，撰写可直接用于学术答辩的完整中文演讲稿。\n"
+        String prompt="请基于论文原文和已确认的PPT提纲，按指定语言撰写可直接用于学术答辩的完整演讲稿。\n"
             +"目标时长："+r.minutes()+"分钟；语言："+Objects.toString(r.language(),"中文")+"。\n"
             +"要求：开场简洁；按PPT页序组织并标注【第X页】；每页提供自然口语化但专业的讲解；页间有过渡；结尾总结并致谢。\n"
             +"不能编造样本量、统计值、实验结果、文献或创新点。缺失证据明确写【待补充】。演讲内容要符合实际答辩语境，避免机械复述论文。\n"

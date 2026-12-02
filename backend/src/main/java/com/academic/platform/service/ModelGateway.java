@@ -5,6 +5,7 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -19,11 +20,13 @@ public class ModelGateway {
     private final RestClient client;
     private final String model;
     private final boolean configured;
+    private final ModelCallLog callLog;
 
     public ModelGateway(@Value("${app.model.base-url}") String url,
                         @Value("${app.model.api-key}") String key,
-                        @Value("${app.model.model}") String model) {
+                        @Value("${app.model.model}") String model, ModelCallLog callLog) {
         this.model = model;
+        this.callLog = callLog;
         this.configured = !key.isBlank();
         HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
         var factory = new JdkClientHttpRequestFactory(http);
@@ -41,6 +44,39 @@ public class ModelGateway {
     }
 
     public String generate(String title, String section, String instructions, int maxTokens) {
+        long startedAt = System.nanoTime();
+        String failureCode = "INTERNAL_ERROR";
+        try {
+            String text = complete(title, section, instructions, maxTokens);
+            failureCode = null;
+            return text;
+        } catch (ResponseStatusException failure) {
+            failureCode = switch (failure.getStatusCode().value()) {
+                case 429 -> "RATE_LIMITED";
+                case 502 -> "UPSTREAM_FAILURE";
+                case 503 -> "NOT_CONFIGURED";
+                default -> "INTERNAL_ERROR";
+            };
+            throw failure;
+        } finally {
+            callLog.record(model, operation(section), failureCode, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt));
+        }
+    }
+
+    private static String operation(String section) {
+        return switch (section) {
+            case null -> "WRITING";
+            case "完整开题报告" -> "PROPOSAL_DRAFT";
+            case "选中片段修改", "修改开题报告" -> "PROPOSAL_REVISION";
+            case "原文润色" -> "POLISH";
+            case "按要求写作" -> "DRAFT";
+            case "本科/研究生毕业论文答辩PPT", "开题报告答辩PPT", "学术论文汇报PPT" -> "PRESENTATION";
+            case "学术答辩完整演讲稿", "答辩演讲稿" -> "SPEECH";
+            default -> "WRITING";
+        };
+    }
+
+    private String complete(String title, String section, String instructions, int maxTokens) {
         if (!configured) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "请先在服务端配置文本模型 API Key");
         int safeMaxTokens = Math.max(512, Math.min(maxTokens, 12000));
         String system = "你是学术写作助手，按任务要求使用中文或英文。论述要具体、连贯、符合学科写作习惯，避免套话与重复的自我说明。"

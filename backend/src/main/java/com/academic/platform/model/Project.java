@@ -11,7 +11,19 @@ public class Project {
  @Column(name="target_words") private Integer targetWords;
  @Column(name="citation_style") private String citationStyle="APA 7th";
  @Column(name="owner_id") private Long ownerId;
+ @Column(length=2,nullable=false) private String language="ZH";
+ @Column(name="writing_requirements",columnDefinition="TEXT") private String writingRequirements;
+ @Column(name="template_requirements",columnDefinition="TEXT") private String templateRequirements;
+ @Column(name="request_id",columnDefinition="CHAR(36)") private String requestId;
  public void setOwnerId(Long id){this.ownerId=id;}
+ public Long getOwnerId(){return ownerId;}
+ public String getLanguage(){return language;}
+ public void setLanguage(String value){language=value;}
+ public String getWritingRequirements(){return writingRequirements;}
+ public void setWritingRequirements(String value){writingRequirements=value;}
+ public String getTemplateRequirements(){return templateRequirements;}
+ public void setTemplateRequirements(String value){templateRequirements=value;}
+ public void setRequestId(String value){requestId=value;}
  private String status="DRAFT"; private Integer progress=0;
  @Column(name="created_at",insertable=false,updatable=false) private LocalDateTime createdAt;
  @Column(name="updated_at",insertable=false,updatable=false) private LocalDateTime updatedAt;
