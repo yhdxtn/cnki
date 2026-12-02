@@ -193,23 +193,21 @@ public class GenerationJobs {
     }
 
     void expire() {
-        var late = java.sql.Timestamp.from(Instant.now().minusSeconds(240));
         db.update("""
             UPDATE generated_content_jobs SET status='FAILED',retryable=TRUE,error_message=?,finished_at=CURRENT_TIMESTAMP(6),lease_token=NULL
-            WHERE status='RUNNING' AND started_at < ?
-            """, "任务执行超时或服务重启，可以重试。",late);
-        var queuedTooLong = java.sql.Timestamp.from(Instant.now().minusSeconds(86400));
+            WHERE status='RUNNING' AND started_at < TIMESTAMPADD(SECOND,-240,CURRENT_TIMESTAMP(6))
+            """, "任务执行超时或服务重启，可以重试。");
         db.update("""
             UPDATE generated_content_jobs SET status='FAILED',retryable=FALSE,error_message=?,input_json=NULL,finished_at=CURRENT_TIMESTAMP(6)
-            WHERE status='QUEUED' AND queued_at < ?
-            """, "任务等待过久，请重新提交。",queuedTooLong);
+            WHERE status='QUEUED' AND queued_at < TIMESTAMPADD(DAY,-1,CURRENT_TIMESTAMP(6))
+            """, "任务等待过久，请重新提交。");
     }
 
     void purge() {
-        var cutoff = java.sql.Timestamp.from(Instant.now().minusSeconds(7*86400));
-        var ids = db.queryForList("SELECT id FROM generated_content_jobs WHERE finished_at < ? LIMIT 500",String.class,cutoff);
-        if (!ids.isEmpty()) db.batchUpdate("DELETE FROM generated_content_jobs WHERE id=? AND finished_at < ?",
-            ids.stream().map(id -> new Object[] {id,cutoff}).toList());
+        String expired="finished_at < TIMESTAMPADD(DAY,-7,CURRENT_TIMESTAMP(6))";
+        var ids = db.queryForList("SELECT id FROM generated_content_jobs WHERE "+expired+" LIMIT 500",String.class);
+        if (!ids.isEmpty()) db.batchUpdate("DELETE FROM generated_content_jobs WHERE id=? AND "+expired,
+            ids.stream().map(id -> new Object[] {id}).toList());
     }
 
     private Object validateInput(String kind, JsonNode input) {

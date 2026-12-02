@@ -7,8 +7,6 @@ import static org.mockito.Mockito.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Validation;
-import java.sql.Timestamp;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -127,11 +125,14 @@ class GenerationJobsTest {
     @Test void expiresStaleWorkersAndPurgesOnlyRetainedFinishedTasks() {
         UUID id = UUID.randomUUID();
         jobs.submit("12","polish",id,null,polish("Draft"));
-        db.update("UPDATE generated_content_jobs SET status='RUNNING',started_at=? WHERE id=?",Timestamp.from(Instant.now().minusSeconds(300)),id.toString());
+        db.update("UPDATE generated_content_jobs SET status='RUNNING',started_at=CURRENT_TIMESTAMP(6) WHERE id=?",id.toString());
+        jobs.expire();
+        assertEquals("RUNNING",jobs.get("12",id).status());
+        db.update("UPDATE generated_content_jobs SET started_at=TIMESTAMPADD(SECOND,-300,CURRENT_TIMESTAMP(6)) WHERE id=?",id.toString());
         jobs.expire();
         assertTrue(jobs.get("12",id).retryable());
         assertEquals("FAILED",jobs.get("12",id).status());
-        db.update("UPDATE generated_content_jobs SET finished_at=? WHERE id=?",Timestamp.from(Instant.now().minusSeconds(8*86400)),id.toString());
+        db.update("UPDATE generated_content_jobs SET finished_at=TIMESTAMPADD(DAY,-8,CURRENT_TIMESTAMP(6)) WHERE id=?",id.toString());
         jobs.purge();
         assertStatus(404, () -> jobs.get("12",id));
     }

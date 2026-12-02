@@ -167,8 +167,8 @@ public class ProposalWritingJobs {
     void expireLeases() {
         db.update("""
             UPDATE proposal_writing_jobs SET status='FAILED',retryable=TRUE,error_message=?,finished_at=CURRENT_TIMESTAMP(6),lease_token=NULL
-            WHERE status='RUNNING' AND started_at < ?
-            """, "任务运行超时或服务已重启，可以重试。", java.sql.Timestamp.from(Instant.now().minusSeconds(240)));
+            WHERE status='RUNNING' AND started_at < TIMESTAMPADD(SECOND,-240,CURRENT_TIMESTAMP(6))
+            """, "任务运行超时或服务已重启，可以重试。");
     }
 
     void run(String requestId, boolean propagateError) {

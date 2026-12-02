@@ -308,8 +308,11 @@ class CommerceTest {
         buy(id);
         String request=uuid();
         jobs.enqueue("12",id,"GENERATE","",0,request,null,null);
-        db.update("UPDATE proposal_writing_jobs SET status='RUNNING',started_at=?,lease_token=? WHERE id=?",
-            java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(300)),uuid(),request);
+        db.update("UPDATE proposal_writing_jobs SET status='RUNNING',started_at=CURRENT_TIMESTAMP(6),lease_token=? WHERE id=?",
+            uuid(),request);
+        jobs.expireLeases();
+        assertEquals("RUNNING",jobs.get("12",id,request).status());
+        db.update("UPDATE proposal_writing_jobs SET started_at=TIMESTAMPADD(SECOND,-300,CURRENT_TIMESTAMP(6)) WHERE id=?",request);
         jobs.expireLeases();
         assertTrue(jobs.get("12",id,request).retryable());
         assertEquals(0,balance());
