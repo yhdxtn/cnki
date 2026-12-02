@@ -22,7 +22,7 @@ class SlidesPipelineTest {
   }
 
   var file=new MockMultipartFile("file","paper.docx","application/vnd.openxmlformats-officedocument.wordprocessingml.document",bytes);
-  var slides=new SlidesController(mock(ModelGateway.class),mock(ImageGateway.class));
+  var slides=new SlidesController(new GenerationActions(mock(ModelGateway.class)),mock(ImageGateway.class));
   var extracted=slides.extract("12",file);
   assertTrue(String.valueOf(extracted.get("text")).contains("采用问卷和访谈"));
   var template=new TemplateController().analyze("12",file);

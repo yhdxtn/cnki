@@ -24,12 +24,15 @@
   <div class="project-meta"><span>◷　更新于 {{p.date}}</span><span>▱　文档数：{{p.docs}}</span></div>
  </article></section>
  <div class="section-head"><h2>✿ 常用工具</h2></div>
- <section class="feature-grid"><router-link v-for="f in features" :key="f.title" :to="f.path" class="feature-card"><b>{{f.icon}}　{{f.title}}</b><p>{{f.desc}}</p></router-link></section>
+ <section class="feature-grid"><router-link v-for="f in features" :key="f.title" :to="f.path" class="feature-card" @pointerenter="prefetch(f.path)" @focus="prefetch(f.path)"><b>{{f.icon}}　{{f.title}}</b><p>{{f.desc}}</p></router-link></section>
 </div></template>
 <script setup lang="ts">
 import {ref,watch} from 'vue'
 import {account} from '../account'
 import {request,type Proposal} from '../commerce'
+function prefetch(path:string){
+ if(path==='/library')void import('./Library.vue').catch(()=>{})
+}
 const entries=[
  {title:'开题报告',desc:'¥19.90 / 篇 · 专业结构 · 云端保存与版本管理',icon:'✎',color:'blue',path:'/workspace'},
  {title:'毕业论文',desc:'组织章节内容，规范论文表达',icon:'📚',color:'purple',path:'/thesis'},

@@ -12,7 +12,7 @@ class WritingPolishTest {
     @Test void standaloneWritingUsesRequirementsAndProfessionalConstraints() {
         var gateway=mock(ModelGateway.class);
         when(gateway.generate(anyString(),anyString(),anyString(),anyInt())).thenReturn("具体、审慎的写作结果。");
-        var controller=new WritingController(gateway);
+        var controller=new WritingController(gateway,new GenerationActions(gateway));
         var result=controller.polish("owner",new WritingController.PolishRequest("DRAFT","ZH","写一段关于问卷设计的说明",null));
         assertEquals("具体、审慎的写作结果。",result.get("text"));
         var prompt=ArgumentCaptor.forClass(String.class);
@@ -23,7 +23,7 @@ class WritingPolishTest {
 
     @Test void polishingRequiresOriginalAndPreservesItsClaims() {
         var gateway=mock(ModelGateway.class);
-        var controller=new WritingController(gateway);
+        var controller=new WritingController(gateway,new GenerationActions(gateway));
         assertThrows(ResponseStatusException.class,()->controller.polish("owner",
             new WritingController.PolishRequest("POLISH","ZH","写得专业"," ")));
         verifyNoInteractions(gateway);
@@ -37,7 +37,7 @@ class WritingPolishTest {
     @Test void englishOutputIsExplicitlyRequested() {
         var gateway=mock(ModelGateway.class);
         when(gateway.generate(anyString(),anyString(),anyString(),anyInt())).thenReturn("The study will use interviews.");
-        var controller=new WritingController(gateway);
+        var controller=new WritingController(gateway,new GenerationActions(gateway));
         controller.polish("owner",new WritingController.PolishRequest("DRAFT","EN","Describe interview sampling",null));
         var prompt=ArgumentCaptor.forClass(String.class);
         verify(gateway).generate(anyString(),anyString(),prompt.capture(),anyInt());

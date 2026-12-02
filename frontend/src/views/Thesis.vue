@@ -24,6 +24,18 @@
         </div></div>
         <form v-if="titleMode" class="thesis-actions" @submit.prevent="submitTitle"><label>章节名称 <input v-model.trim="chapterTitle" required maxlength="255"></label><div class="thesis-buttons"><button class="thesis-control" type="button" @click="titleMode=''">取消</button><button class="thesis-control" :disabled="busy">确认</button></div></form>
         <textarea v-model="draft" :aria-label="active.title+'正文'" placeholder="从这里开始写作。建议先列出本节论点、证据与引用来源。" maxlength="200000" spellcheck="false"></textarea>
+        <details class="thesis-materials">
+          <summary>生成本章写作建议</summary>
+          <label>想聚焦的问题<textarea v-model.trim="chapterRequirements" rows="3" maxlength="2000" placeholder="例如，从研究对象、数据来源和分析步骤展开。"></textarea></label>
+          <button type="button" class="thesis-control" :disabled="chapterPending||!chapterRequirements" @click="generateSuggestion">生成建议稿</button>
+          <p v-if="chapterPending" role="status">建议稿{{chapterJob?.status==='RUNNING'?'处理中':'排队中'}}。可以离开本章后回来查看。</p>
+          <p v-if="chapterError||chapterJob?.error" role="alert">{{chapterError||chapterJob?.error}} <button v-if="chapterJob?.retryable" type="button" class="thesis-control" :disabled="chapterPending" @click="retryChapter">重试任务</button></p>
+          <template v-if="chapterJob?.status==='SUCCEEDED'&&chapterJob.result">
+            <p v-if="chapterJob.result.baseRevision!==active.revision">生成后，云端章节已有修改。请先查看两份内容，再决定如何合并。</p>
+            <p class="thesis-requirement">{{chapterJob.result.text}}</p>
+            <button type="button" class="thesis-control" :disabled="busy" @click="appendSuggestion">追加到正文</button>
+          </template>
+        </details>
         <div v-if="conflict" class="thesis-conflict">
           <p>云端章节已经更新。本机草稿仍在编辑框，可查看云端内容后合并。</p>
           <details><summary>查看云端正文</summary><p class="thesis-requirement">{{active.content||'（空）'}}</p></details>
@@ -41,6 +53,7 @@ import {computed,onMounted,onUnmounted,ref,watch} from 'vue'
 import {onBeforeRouteLeave,useRoute,useRouter} from 'vue-router'
 import {api} from '../api'
 import {account} from '../account'
+import {useGenerationJob} from '../generationJobs'
 import {isAxiosError} from 'axios'
 import ProjectMaterials from './ProjectMaterials.vue'
 import ProjectReferences from './ProjectReferences.vue'
@@ -54,6 +67,19 @@ const stored=ref(false),conflict=ref(false),baseRevision=ref(0),titleMode=ref<''
 const showMaterials=ref(false)
 const editorOwner=account.email
 const active=computed(()=>selected.value?.sections[activeIndex.value])
+const chapterRequirements=ref('')
+const chapterContext=computed(()=>selected.value&&active.value?'project-'+selected.value.project.id+'-section-'+active.value.id:'')
+const {job:chapterJob,pending:chapterPending,error:chapterError,start:startChapter,retry:retryChapter}=useGenerationJob<
+ {projectId:number;sectionId:number;requirements:string},{text:string;baseRevision:number}
+>('thesis',chapterContext)
+function generateSuggestion(){
+ if(selected.value&&active.value&&chapterRequirements.value)void startChapter({projectId:selected.value.project.id,sectionId:active.value.id,requirements:chapterRequirements.value})
+}
+function appendSuggestion(){
+ const text=chapterJob.value?.result?.text
+ if(text&&draft.value.length+text.length+2<=200000)draft.value=[draft.value.trimEnd(),text].filter(Boolean).join('\n\n')
+ else if(text)error.value='追加后会超过章节长度限制，请复制所需内容。'
+}
 const dirty=computed(()=>!!active.value&&draft.value!==active.value.content)
 const draftKey=computed(()=>editorOwner&&selected.value&&active.value?`cnki:thesis:${editorOwner}:${selected.value.project.id}:${active.value.id}`:null)
 function persist(){
@@ -77,6 +103,7 @@ watch(draft,()=>{if(!restoring)persist()},{flush:'sync'})
 function restoreSection(index:number){
  restoring=true
  activeIndex.value=index
+ chapterRequirements.value=''
  titleMode.value=''
  conflict.value=false;stored.value=false
  baseRevision.value=active.value?.revision||0
@@ -208,6 +235,7 @@ async function downloadWord(){
 .thesis-buttons{display:flex;gap:6px;flex-wrap:wrap}
 .thesis-actions{flex-wrap:wrap}
 .thesis-actions input{padding:8px;max-width:100%;border:1px solid #cad9df;border-radius:8px}
+.thesis-materials textarea{min-height:85px;max-height:200px;border:1px solid #cad9df;border-radius:8px;padding:8px;margin:5px 0 9px;font:inherit}
 .thesis-meta h2,.thesis-outline span,.thesis-project b{overflow-wrap:anywhere;min-width:0}
 @media(max-width:450px){.thesis-meta{align-items:flex-start;flex-direction:column}.thesis-sidebar,.thesis-main{padding:13px}}
 </style>

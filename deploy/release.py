@@ -65,6 +65,14 @@ def verify_web(stage):
     fetch(expected.decode())
 
 
+def verify_restored_web(previous):
+    for path, filename in (("/", "home.html"), ("/workspace", "index.html")):
+        restored = (previous / filename).read_bytes()
+        for compressed in (False, True):
+            if fetch(path, compressed) != restored:
+                raise RuntimeError(f"Rollback entry check failed at {path}")
+
+
 def backup(release):
     destination = release / "backup"
     destination.mkdir(mode=0o700)
@@ -75,7 +83,9 @@ def backup(release):
             shutil.copy2(WEB / name, destination / name)
     dump_args = ("mysqldump", "--single-transaction", "--set-gtid-purged=OFF", "--routines", "--triggers",
                  "--no-tablespaces", "cnki_academic")
-    with (destination / "database.sql.gz").open("wb") as output:
+    dump_file = destination / "database.sql.gz"
+    with dump_file.open("wb") as output:
+        dump_file.chmod(0o600)
         with subprocess.Popen(dump_args, stdout=subprocess.PIPE) as dump:
             with gzip.GzipFile(fileobj=output, mode="wb") as archive:
                 shutil.copyfileobj(dump.stdout, archive)
@@ -104,6 +114,7 @@ def rollback(release):
     run("systemctl", "daemon-reload")
     run("systemctl", "restart", SERVICE)
     wait_for_java()
+    verify_restored_web(previous)
     print("Previous application and frontend restored. Database migrations were retained.")
 
 
@@ -138,10 +149,14 @@ def publish(release):
 
 
 if __name__ == "__main__":
+    os.umask(0o077)
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=("publish", "rollback"))
     parser.add_argument("directory", type=Path)
     arguments = parser.parse_args()
+    directory = arguments.directory.resolve()
+    if directory.stat().st_uid != 0 or directory.stat().st_mode & 0o022:
+        raise RuntimeError("Release directory must be owned by root and writable only by root")
     with (APP / ".release-lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        (publish if arguments.action == "publish" else rollback)(arguments.directory.resolve())
+        (publish if arguments.action == "publish" else rollback)(directory)

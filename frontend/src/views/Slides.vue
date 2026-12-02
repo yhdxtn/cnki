@@ -10,7 +10,12 @@
     <router-link v-if="account.email" to="/create?type=PRESENTATION">新建演示项目</router-link>
     <button v-if="projectId" type="button" :disabled="projectBusy||projectUnavailable" @click="saveProject">保存演示</button>
     <span role="status">{{projectStatus}}</span>
-    <details v-if="projectId"><summary>项目参考资料</summary><ProjectMaterials :key="projectId" :endpoint="'projects/'+projectId+'/materials'"/></details>
+    <details v-if="projectId&&!projectUnavailable" @toggle="showSources=($event.currentTarget as HTMLDetailsElement).open"><summary>项目参考资料与文献</summary><ProjectMaterials :key="projectId" :endpoint="showSources?'projects/'+projectId+'/materials':undefined"/><ProjectReferences v-if="showSources" :key="projectId" :endpoint="'projects/'+projectId+'/references'"/></details>
+  </section>
+  <section class="panel presentation-projects" v-if="generating||speechGenerating||slideJobError||speechJobError||slideJob?.error||speechJob?.error">
+    <p v-if="generating||speechGenerating" role="status">{{generating?'演示候选稿':'演讲稿'}}{{(generating?slideJob:speechJob)?.status==='RUNNING'?'处理中':'排队中'}}。可以离开页面，回来后继续查看。</p>
+    <p v-if="slideJobError||slideJob?.error" role="alert">{{slideJobError||slideJob?.error}} <button v-if="slideJob?.retryable" :disabled="generating" @click="retrySlides">重试演示生成</button></p>
+    <p v-if="speechJobError||speechJob?.error" role="alert">{{speechJobError||speechJob?.error}} <button v-if="speechJob?.retryable" :disabled="speechGenerating" @click="retrySpeech">重试讲稿生成</button></p>
   </section>
 
   <section v-if="projectId&&loadedProject!==projectId" class="panel" role="status">
@@ -106,8 +111,11 @@ import {computed,onMounted,onUnmounted,reactive,ref,watch} from 'vue'
 import {onBeforeRouteLeave,useRoute,useRouter} from 'vue-router'
 import {account,refreshAccount} from '../account'
 import {request} from '../commerce'
+import {useGenerationJob} from '../generationJobs'
 import ProjectMaterials from './ProjectMaterials.vue'
 import type {SavedMaterial} from './ProjectMaterials.vue'
+import ProjectReferences from './ProjectReferences.vue'
+import type {LinkedReference} from './ProjectReferences.vue'
 import {chartDataText,chartPreview,createPresentation,makeSlideLayout,parseChartData,slideHeight,slideWidth,type DeckSlide} from '../presentationExport'
 import {ElMessage} from 'element-plus'
 import 'element-plus/es/components/message/style/css.mjs'
@@ -115,7 +123,7 @@ import 'element-plus/es/components/message/style/css.mjs'
 type QA={question:string;answerPoints:string[]}
 const mode=ref<'template'|'ai'>('ai'),task=ref('DEFENSE'),minutes=ref(10),slideCount=ref(12),language=ref('中文'),requirements=ref(''),visualStyle=ref('学术简约 · 白底蓝灰'),imageMode=ref('优先原论文图表，缺少时给出配图建议'),detailMode=ref<'FAST'|'STANDARD'|'DEEP'>('FAST')
 const defaultTheme={bg:'FFFFFF',primary:'24476B',accent:'2D91A8',text:'24364B',muted:'718096'}
-const sourceText=ref(''),sourceFile=ref(''),documentTitle=ref(''),extracting=ref(false),generating=ref(false),speechGenerating=ref(false),exporting=ref(false),templateName=ref(''),templateFont=ref('Microsoft YaHei'),theme=ref({...defaultTheme})
+const sourceText=ref(''),sourceFile=ref(''),documentTitle=ref(''),extracting=ref(false),exporting=ref(false),templateName=ref(''),templateFont=ref('Microsoft YaHei'),theme=ref({...defaultTheme})
 const slides=ref<DeckSlide[]>([{id:1,kind:'cover',title:'毕业论文答辩',subtitle:'论文题目：待填写',bullets:['答辩人：待补充','专业：待补充','指导教师：待补充'],speakerNotes:'各位评审老师好，下面由我汇报本次毕业论文的研究工作。'}])
 const candidateSlides=ref<DeckSlide[]>([]),speech=ref(''),missingEvidence=ref<string[]>([]),qaQuestions=ref<QA[]>([]),slideIndex=ref(0),previewIndex=ref(0),previewMode=ref<'candidate'|'working'>('working'),nextId=ref(2),imageBusy=ref(false)
 const route=useRoute(),router=useRouter()
@@ -123,8 +131,14 @@ type Presentation={id:number;title:string;projectType:string;language:'ZH'|'EN';
 const initialSlides=JSON.stringify(slides.value)
 const projects=ref<Presentation[]>([]),projectBusy=ref(false),projectStatus=ref(''),revision=ref(0)
 const loadedProject=ref<number|null>(null)
+const showSources=ref(false)
 const projectId=computed(()=>Number(route.query.id)||null)
 const projectUnavailable=computed(()=>!!projectId.value&&loadedProject.value!==projectId.value)
+const generationContext=computed(()=>projectId.value?'project-'+projectId.value:'default')
+type SlideInput={title:string;sourceText:string;task:string;minutes:number;slideCount:number;requirements:string;language:string;detailMode:string}
+type SpeechInput={title:string;sourceText:string;deckOutline:string;minutes:number;language:string;requirements:string}
+const {job:slideJob,pending:generating,error:slideJobError,start:startSlides,retry:retrySlides}=useGenerationJob<SlideInput,{raw:string}>('slides',generationContext)
+const {job:speechJob,pending:speechGenerating,error:speechJobError,start:startSpeech,retry:retrySpeech}=useGenerationJob<SpeechInput,{speech:string;deckFingerprint:string}>('speech',generationContext)
 const outlineSignature=computed(()=>JSON.stringify(slides.value.map(({title,subtitle,bullets,speakerNotes,chart})=>({title,subtitle,bullets,speakerNotes,chart}))))
 const speechSignature=ref('')
 const speechStale=computed(()=>!!speech.value&&speechSignature.value!==outlineSignature.value)
@@ -333,21 +347,68 @@ function generateTemplateDeck(){
   previewMode.value='candidate';previewIndex.value=0
   ElMessage.success('程序模板引擎已完成初稿，无需调用文本模型；请检查内容后应用到左侧。')
 }
-async function generate(){if(!sourceText.value.trim()){ElMessage.warning('请先上传论文 Word（DOCX）或粘贴正文');return}if(task.value==='SPEECH'){await generateSpeech();return}if(mode.value==='template'){try{generateTemplateDeck()}catch(err){ElMessage.error(err instanceof Error?err.message:'模板生成失败')}return}generating.value=true;try{const r=await fetch('/api/slides/generate',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:documentTitle.value.trim()||sourceFile.value.replace(/\.docx?$/i,'')||'学术研究答辩',sourceText:sourceText.value,task:task.value,minutes:minutes.value,slideCount:slideCount.value,requirements:[requirements.value,'视觉方向：'+visualStyle.value+'；配图策略：'+imageMode.value].filter(Boolean).join('\n'),language:language.value,detailMode:detailMode.value})});const d=await r.json();if(!r.ok)throw new Error(d.message||'AI 生成失败');const parsed=parseCandidate(d.raw||'');if(!parsed.slides.length)throw new Error('模型没有返回有效的幻灯片，请重试或切换标准质量档');candidateSlides.value=parsed.slides;missingEvidence.value=parsed.missing;qaQuestions.value=parsed.qa;previewMode.value='candidate';previewIndex.value=0;ElMessage.success('候选稿已生成，请检查后应用到编辑区') }catch(err){ElMessage.error(err instanceof Error?err.message:'生成失败，请检查文本模型中转配置')}finally{generating.value=false}}
+const presentationTitle=()=>documentTitle.value.trim()||sourceFile.value.replace(/\.docx?$/i,'')||'学术研究答辩'
+async function generationSource(){
+ const id=projectId.value,text=sourceText.value
+ if(!id)return text
+ const references=await request<LinkedReference[]>('projects/'+id+'/references')
+ if(!references.length)return text
+ const bibliography=references.slice(0,20).map(item=>[item.authors,item.title,item.year,item.source,item.doi?'DOI '+item.doi:item.url].filter(Boolean).join(' · ')).join('\n')
+ return text.slice(0,53000)+'\n\n【用户关联的参考文献题录】\n'+bibliography.slice(0,6500)
+}
+async function generate(){
+ if(!sourceText.value.trim()){ElMessage.warning('请先上传论文 Word（DOCX）或粘贴正文');return}
+ if(task.value==='SPEECH'){await generateSpeech();return}
+ if(mode.value==='template'){
+  try{generateTemplateDeck()}catch(error){ElMessage.error(error instanceof Error?error.message:'模板生成失败')}
+  return
+ }
+ if(!account.email){ElMessage.warning('请先登录后生成演示');return}
+ try{
+  const source=await generationSource()
+  await startSlides({title:presentationTitle(),sourceText:source,task:task.value,minutes:minutes.value,
+   slideCount:slideCount.value,requirements:[requirements.value,'视觉方向：'+visualStyle.value+'；配图策略：'+imageMode.value].filter(Boolean).join('\n'),
+   language:language.value,detailMode:detailMode.value})
+ }catch(error){ElMessage.error(error instanceof Error?error.message:'无法读取关联文献')}
+}
+let displayedSlidesTask=''
+watch([slideJob,projectUnavailable,projectBusy],([job,unavailable,loading])=>{
+ if(unavailable||loading||job?.status!=='SUCCEEDED'||!job.result||displayedSlidesTask===job.id)return
+ displayedSlidesTask=job.id
+ try{
+  const parsed=parseCandidate(job.result.raw)
+  if(!parsed.slides.length)throw new Error('模型没有返回有效的幻灯片，请重新生成')
+  candidateSlides.value=parsed.slides;missingEvidence.value=parsed.missing;qaQuestions.value=parsed.qa
+  previewMode.value='candidate';previewIndex.value=0
+ }catch(error){ElMessage.error(error instanceof Error?error.message:'候选稿读取失败')}
+})
+function speechOutline(){
+ return JSON.stringify(slides.value.map(({title,subtitle,bullets,speakerNotes,chart},i)=>({page:i+1,title,subtitle,bullets,speakerNotes,chart})))
+}
 async function generateSpeech(){
  if(!sourceText.value.trim()){ElMessage.warning('请先上传论文 Word（DOCX）或粘贴正文');return}
- speechGenerating.value=true
- const signature=outlineSignature.value
+ if(!account.email){ElMessage.warning('请先登录后生成演讲稿');return}
  try{
-  const outline=slides.value.map(({title,subtitle,bullets,speakerNotes,chart},i)=>({page:i+1,title,subtitle,bullets,speakerNotes,chart}))
-  const data=await request<{speech:string}>('slides/generate-speech',{title:documentTitle.value.trim()||sourceFile.value.replace(/\.docx?$/i,'')||'学术研究答辩',
-   sourceText:sourceText.value,deckOutline:JSON.stringify(outline),minutes:minutes.value,language:language.value,requirements:requirements.value})
-  if(!data.speech?.trim())throw new Error('模型没有返回演讲稿')
-  speech.value=data.speech;speechSignature.value=signature
-  ElMessage.success(speechStale.value?'讲稿已生成，当前演示有新编辑，请重新生成后导出':'讲稿已按编辑版本生成')
- }catch(error){ElMessage.error(error instanceof Error?error.message:'演讲稿生成失败')}
- finally{speechGenerating.value=false}
+  const source=await generationSource()
+  await startSpeech({title:presentationTitle(),sourceText:source,deckOutline:speechOutline(),minutes:minutes.value,
+   language:language.value,requirements:requirements.value})
+ }catch(error){ElMessage.error(error instanceof Error?error.message:'无法读取关联文献')}
 }
+let displayedSpeechTask=''
+watch([speechJob,projectUnavailable,projectBusy],async ([job,unavailable,loading])=>{
+ if(unavailable||loading||job?.status!=='SUCCEEDED'||!job.result?.speech||displayedSpeechTask===job.id)return
+ const signature=outlineSignature.value
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(speechOutline()))
+ if(speechJob.value?.id!==job.id||projectUnavailable.value)return
+ displayedSpeechTask=job.id
+ const hash=Array.from(new Uint8Array(bytes),byte=>byte.toString(16).padStart(2,'0')).join('')
+ if(hash===job.result.deckFingerprint){
+  speech.value=job.result.speech;speechSignature.value=signature
+ }else if(!speech.value){
+  speech.value=job.result.speech;speechSignature.value=''
+ }
+})
+watch(generationContext,()=>{displayedSlidesTask='';displayedSpeechTask=''})
 function copyCandidate(slide:DeckSlide){return {...slide,id:nextId.value++,bullets:[...slide.bullets]}}
 function applyCandidate(){
   if(!candidateSlides.value.length)return

@@ -72,6 +72,7 @@ public class ModelGateway {
             case "按要求写作" -> "DRAFT";
             case "本科/研究生毕业论文答辩PPT", "开题报告答辩PPT", "学术论文汇报PPT" -> "PRESENTATION";
             case "学术答辩完整演讲稿", "答辩演讲稿" -> "SPEECH";
+            case "论文章节建议" -> "THESIS_DRAFT";
             default -> "WRITING";
         };
     }

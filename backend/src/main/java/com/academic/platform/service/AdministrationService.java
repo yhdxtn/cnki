@@ -96,7 +96,13 @@ public class AdministrationService {
                          ELSE CAST(TIMESTAMPDIFF(MICROSECOND, j.started_at, j.finished_at) / 1000 AS SIGNED)
                          END AS duration_ms,
                     j.error_message, j.retryable, j.created_at, j.started_at, j.finished_at
-                FROM proposal_writing_jobs j
+                FROM (
+                    SELECT id,proposal_id,operation,status,points,characters,error_message,retryable,created_at,started_at,finished_at
+                    FROM proposal_writing_jobs
+                    UNION ALL
+                    SELECT id,NULL,UPPER(kind),status,NULL,NULL,error_message,retryable,created_at,started_at,finished_at
+                    FROM generated_content_jobs
+                ) j
                 WHERE LOWER(j.id) LIKE ? ESCAPE '!' OR LOWER(j.proposal_id) LIKE ? ESCAPE '!'
                 ORDER BY j.created_at DESC, j.id DESC LIMIT ? OFFSET ?
                 """, query, query, limit + 1, offset);

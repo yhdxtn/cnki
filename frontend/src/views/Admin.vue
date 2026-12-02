@@ -31,7 +31,7 @@
             <button type="submit" :disabled="loading">搜索</button>
           </form>
           <p v-if="section === 'users'" class="muted">此列表显示通过邮箱注册的普通账号。管理员账号由服务器单独配置。</p>
-          <p v-if="section === 'jobs'" class="muted">任务进度和耗时来自开题报告写作队列。</p>
+          <p v-if="section === 'jobs'" class="muted">查看开题、章节建议、润色、演示和讲稿的进度及耗时。</p>
           <p v-if="section === 'calls'" class="muted">记录文字模型调用的结果与耗时。图像模型配置可在“接入与设置”查看。</p>
 
           <template v-if="result">
@@ -87,7 +87,7 @@ const tabs = [
   { id: 'projects', label: '写作与演示项目', search: '题名、项目编号或邮箱' },
   { id: 'orders', label: '支付订单', search: '订单编号、用户编号或邮箱' },
   { id: 'ledger', label: '积分流水', search: '流水编号、用户编号或邮箱' },
-  { id: 'jobs', label: '写作任务', search: '任务编号或报告编号' },
+  { id: 'jobs', label: '生成任务', search: '任务编号或报告编号' },
   { id: 'calls', label: '模型调用', search: '模型、任务类型或状态' },
 ] as const
 type Section = typeof tabs[number]['id']
@@ -112,7 +112,7 @@ function date(value: Cell) {
 const labels: Record<string, string> = {
   PROPOSAL: '开题报告', THESIS: '论文', PRESENTATION: '演示', CREDITS: '积分充值', GENERATE: '初稿生成',
   REVISE: '全文修改', REVISE_SELECTION: '片段修改', PROPOSAL_DRAFT: '开题报告生成', PROPOSAL_REVISION: '开题报告修改',
-  POLISH: '润色', DRAFT: '草稿', SPEECH: '答辩演讲稿', WRITING: '写作', PURCHASED: '已购买', GENERATED: '已生成',
+  POLISH: '润色', DRAFT: '草稿', SPEECH: '答辩演讲稿', SLIDES: '演示生成', WRITING: '写作', PURCHASED: '已购买', GENERATED: '已生成',
   PAID: '已支付', PENDING: '待支付', QUEUED: '排队中', RUNNING: '处理中', SUCCEEDED: '成功', FAILED: '失败',
   RATE_LIMITED: '服务限流', UPSTREAM_FAILURE: '上游服务异常', NOT_CONFIGURED: '服务未配置', INTERNAL_ERROR: '内部错误',
   alipay: '支付宝', wxpay: '微信支付', admin: '管理员',
